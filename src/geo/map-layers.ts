@@ -52,11 +52,11 @@ export const MAP_LAYERS: MapLayers = {
   // comme les fonds, sans interrogation au clic (l'ancien popup injectait le HTML du service). Une
   // seule à la fois, avec sa légende (retour du porteur du produit, 13/10/2026).
   riskLayers: [
-    riskLayer('ppr-flood', 'Zonage des PPR inondation', BRGM_WMS, 'PPRN_ZONE_INOND'),
+    riskLayer('ppr-flood', 'Zones inondables (plan de prévention)', BRGM_WMS, 'PPRN_ZONE_INOND'),
     riskLayer('tri-heights', 'Hauteurs d’eau, crue moyenne (TRI)', BRGM_WMS, 'ISO_HT_01_02MOY,ISO_HT_02_02MOY,ISO_HT_03_02MOY'),
     riskLayer('clay', 'Retrait-gonflement des argiles', GEORISQUES_WMS, 'ALEARG_REALISE'),
     riskLayer('cavities', 'Cavités souterraines', GEORISQUES_WMS, 'CAVITE_LOCALISEE'),
-    riskLayer('polluted', 'Secteurs d’information sur les sols', GEORISQUES_WMS, 'SSP_CLASSIFICATION_SIS'),
+    riskLayer('polluted', 'Sols pollués connus', GEORISQUES_WMS, 'SSP_CLASSIFICATION_SIS'),
   ],
   defaultRiskLayer: 'ppr-flood',
   parcelsMinZoom: PARCELS_MIN_ZOOM,

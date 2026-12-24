@@ -38,6 +38,6 @@ test('une page protégée demandée sans session y ramène après la connexion',
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel('Mot de passe').fill(PASSWORD);
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByRole('heading', { name: 'Choisir des parcelles' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choisir le terrain' })).toBeVisible();
   await expect(page).toHaveURL(/\/map\?at=48\.8/);
 });

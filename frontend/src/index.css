@@ -30,6 +30,8 @@
   --border: 47 11% 79%;
   --input: 47 11% 50%; /* contour de champ 3:1 (WCAG 1.4.11) */
   --ring: 223 100% 33%;
+  --success: 150 60% 28%;
+  --warning: 33 82% 39%;
   --radius: 0rem; /* angles vifs */
 }
 
@@ -53,6 +55,8 @@
   --border: 60 5% 20%;
   --input: 60 5% 37%;
   --ring: 223 100% 63%;
+  --success: 150 50% 48%;
+  --warning: 33 82% 55%;
 }
 
 @theme inline {
@@ -75,6 +79,8 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
+  --color-success: hsl(var(--success));
+  --color-warning: hsl(var(--warning));
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -93,8 +99,16 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 16px; /* lisible sur chantier ; même socle que Rhyzom */
     line-height: 1.6;
+  }
+  /* Écran tactile : champs à 16 px pour éviter le zoom automatique d'iOS. */
+  @media (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
   h1,
   h2,

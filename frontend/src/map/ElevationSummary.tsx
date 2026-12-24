@@ -16,7 +16,7 @@ export function ElevationSummary({ ids }: { ids: readonly string[] }) {
   return (
     <div className="space-y-1 text-sm" aria-label="Altitudes">
       <p className="flex items-center gap-2 text-muted-foreground">
-        <Mountain className="size-4" /> Altitudes
+        <Mountain className="size-4" /> Relief (altitude au-dessus de la mer)
       </p>
       {waiting || elevation.isPending ? (
         <p className="text-muted-foreground">Mesure des altitudes…</p>
@@ -30,7 +30,7 @@ export function ElevationSummary({ ids }: { ids: readonly string[] }) {
       ) : elevation.data.overall ? (
         <>
           <p className="tabular-nums" data-testid="elevation">
-            {m(elevation.data.overall.min)} à {m(elevation.data.overall.max)} NGF · moyenne {m(elevation.data.overall.mean)} · dénivelé {m(elevation.data.overall.range)}
+            de {m(elevation.data.overall.min)} à {m(elevation.data.overall.max)} · moyenne {m(elevation.data.overall.mean)} · dénivelé {m(elevation.data.overall.range)}
           </p>
           <p className="text-xs text-muted-foreground">{elevation.data.source}</p>
         </>

@@ -38,9 +38,9 @@ export function ResetPassword() {
 
   if (!token) {
     return (
-      <AuthPage title="Lien incomplet" description="Ce lien ne contient pas de jeton">
+      <AuthPage title="Lien incomplet" description="Il manque la fin de l’adresse">
         <p className="text-center text-sm">
-          Demandez un nouveau lien à l’administrateur.{' '}
+          Recopiez le lien en entier, ou demandez-en un nouveau à l’administrateur.{' '}
           <Link to="/login" className="text-primary underline-offset-4 hover:underline">
             Retour à la connexion
           </Link>

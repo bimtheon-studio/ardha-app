@@ -1,5 +1,5 @@
 // Coquille de l'application connectée : en-tête et menu du compte (F-00, #21).
-import { LogOut, User } from 'lucide-react';
+import { LogOut, Plus, User } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 
 import { useLogout, useMe } from '@/auth/session';
@@ -32,18 +32,22 @@ export function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex h-14 items-center justify-between border-b bg-card px-4">
-        <nav className="flex items-center gap-6">
-          <Link to="/" className="text-lg font-extrabold tracking-tight text-primary">
+      <header className="flex h-14 items-center justify-between gap-2 border-b bg-card px-3 sm:px-4">
+        <nav className="flex min-w-0 items-center gap-3 sm:gap-6">
+          <Link to="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+            <span className="size-4 bg-primary" aria-hidden />
             Ardha
           </Link>
-          <NavLink end to="/" className={({ isActive }) => `text-sm ${isActive ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
-            Études
-          </NavLink>
-          <NavLink to="/map" className={({ isActive }) => `text-sm ${isActive ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
-            Nouvelle étude
+          <NavLink end to="/" className={({ isActive }) => `border-b-2 py-1 text-sm whitespace-nowrap ${isActive ? 'border-primary font-semibold' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            Mes études
           </NavLink>
         </nav>
+        <div className="flex items-center gap-2">
+          <Button asChild size="sm">
+            <Link to="/map">
+              <Plus /> Nouvelle étude
+            </Link>
+          </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="icon" aria-label="Menu du compte">
@@ -64,6 +68,7 @@ export function Shell() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        </div>
       </header>
       <main className="flex-1">
         <Outlet />

@@ -10,6 +10,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { LiveProgress, Progress, Section, Value } from '@/components/AnalysisProgress';
+import { Disclosure } from '@/components/Disclosure';
+import { mustShowError, PageError } from '@/components/PageError';
 import { Loading } from '@/components/Loading';
 import { PriceChart, type Series } from '@/components/PriceChart';
 import { Button } from '@/components/ui/button';
@@ -26,7 +28,7 @@ type Dvf = Extract<Result['dvf'], { status: 'ok' }>['data'];
 type Indicator = Dvf['indicators'][number];
 
 const CATEGORY: Record<SaleCategory, string> = { apartment: 'Appartements', house: 'Maisons', land: 'Terrains à bâtir' };
-const SEGMENT: Record<SaleSegment, string> = { existing: 'Ancien', new: 'Neuf (VEFA)' };
+const SEGMENT: Record<SaleSegment, string> = { existing: 'Ancien', new: 'Neuf (sur plan)' };
 const PROPERTY: Record<MarketSale['propertyType'], string> = {
   house: 'Maison',
   apartment: 'Appartement',
@@ -76,7 +78,7 @@ function PriceCard({ category, indicators }: { category: SaleCategory; indicator
             </p>
             <p className="flex flex-wrap justify-between gap-x-2 text-xs text-muted-foreground">
               <span className="tabular-nums">
-                {perM2(i.current.p25)} à {perM2(i.current.p75)} · {i.current.count} vente{i.current.count > 1 ? 's' : ''}
+                La moitié entre {perM2(i.current.p25)} et {perM2(i.current.p75)} · {i.current.count} vente{i.current.count > 1 ? 's' : ''}
               </span>
               <Trend value={i.trendPct} />
             </p>
@@ -98,8 +100,10 @@ function Prices({ dvf, radiusM, next, onWiden }: { dvf: Dvf; radiusM: number; ne
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Médianes des ventes des 12 mois jusqu’au {dvf.horizon ? dayMonthYear(dvf.horizon) : '—'}, dans {meters(radiusM)} : {dvf.comparableCount} vente{dvf.comparableCount > 1 ? 's' : ''} comparable
-        {dvf.comparableCount > 1 ? 's' : ''} sur {dvf.saleCount} (ventes d’une seule maison ou d’un seul appartement, terrains à bâtir).
+        Prix du milieu des ventes (autant au-dessus qu’au-dessous), à moins de {meters(radiusM)}, sur les 12 mois jusqu’au {dvf.horizon ? dayMonthYear(dvf.horizon) : '—'}. Chaque carte indique combien de ventes comptent dans son prix.
+      </p>
+      <p className="text-xs text-muted-foreground">
+        Toutes dates confondues : {dvf.saleCount} vente{dvf.saleCount > 1 ? 's' : ''} dans ce rayon, dont {dvf.comparableCount} d’un seul logement ou d’un terrain à bâtir.
       </p>
       {few && (
         <div role="note" className="flex flex-wrap items-center gap-3 border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-900">
@@ -117,7 +121,7 @@ function Prices({ dvf, radiusM, next, onWiden }: { dvf: Dvf; radiusM: number; ne
           <PriceCard key={c} category={c} indicators={dvf.indicators} />
         ))}
       </ul>
-      <p className="text-xs text-muted-foreground">Prix au m² de surface bâtie (le terrain d’une maison est compris), au m² de terrain pour les terrains. Fourchette : 1er et 3e quartiles.</p>
+      <p className="text-xs text-muted-foreground">Pour une maison ou un appartement : prix au m² de surface bâtie déclarée à la vente, terrain compris. Pour un terrain : prix au m² de terrain.</p>
     </div>
   );
 }
@@ -403,18 +407,8 @@ export function MarketPage() {
     }
   }, [status, editable, request]);
 
-  if (study.isError || market.isError) {
-    return (
-      <div className="mx-auto max-w-3xl space-y-3 px-4 py-12">
-        <h1 className="text-2xl">Étude introuvable</h1>
-        <Button variant="outline" asChild>
-          <Link to="/">
-            <ArrowLeft /> Mes études
-          </Link>
-        </Button>
-      </div>
-    );
-  }
+  const failed = [study, market].find(mustShowError);
+  if (failed) return <PageError error={failed.error!} onRetry={() => void Promise.all([study.refetch(), market.refetch()])} />;
   if (!study.data || !market.data) return <Loading />;
   const s = study.data;
   const m = market.data;
@@ -428,11 +422,11 @@ export function MarketPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-6">
       <Link to={`/studies/${id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Retour à l’étude
+        <ArrowLeft className="size-4" /> Retour au terrain
       </Link>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <p className="eyebrow text-primary">Foncier et marché</p>
+          <p className="eyebrow text-primary">Combien ça vaut autour ?</p>
           <h1 className="text-2xl">{s.name}</h1>
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
             {busy ? (
@@ -447,6 +441,9 @@ export function MarketPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted-foreground" aria-hidden>
+            Chercher à moins de
+          </span>
           <div className="flex" role="group" aria-label="Rayon des ventes comparables">
             {MARKET_RADII.map((r) => (
               <button
@@ -491,7 +488,7 @@ export function MarketPage() {
         <div className="min-w-0 space-y-6">
           {result && (
             <>
-              <Section title="Prix au m²">
+              <Section title="Prix au m² autour">
                 {!result.covered ? (
                   <p className="border bg-muted px-3 py-2 text-sm">DVF ne couvre pas l’Alsace-Moselle ni Mayotte (livre foncier) : pas de prix de vente pour cette étude.</p>
                 ) : (
@@ -499,19 +496,19 @@ export function MarketPage() {
                 )}
               </Section>
               {result.dvf.status === 'ok' && (
-                <Section title="Historique">
+                <Disclosure title="L’évolution des prix" hint="Année par année.">
                   <History dvf={result.dvf.data} />
-                </Section>
+                </Disclosure>
               )}
-              <Section title="Neuf">
+              <Disclosure title="Le neuf" hint="Logements vendus sur plan.">
                 <NewBuild result={result} />
-              </Section>
-              <Section title="Logements autorisés (Sitadel)">
+              </Disclosure>
+              <Disclosure title="Les logements autorisés" hint="Logements autorisés et commencés dans la commune (Sitadel).">
                 <Permits result={result} />
-              </Section>
-              <Section title="Indices INSEE">
+              </Disclosure>
+              <Disclosure title="Les indices du bâtiment" hint="Coût de la construction et prix, suivis par l’INSEE.">
                 <Indices result={result} />
-              </Section>
+              </Disclosure>
             </>
           )}
           {!result && !busy && m.status !== 'failed' && <p className="text-sm text-muted-foreground">Aucune analyse pour l’instant.</p>}
@@ -529,10 +526,10 @@ export function MarketPage() {
         </div>
 
         <div className="min-w-0 space-y-6">
-          <Section title="Ventes">
+          <Section title="Les ventes une par une">
             <Sales id={id} radiusM={m.radiusM} computedAt={m.computedAt} basemap={basemap} study={s.parcels} center={result?.center ?? null} />
           </Section>
-          <Section title="Sources">
+          <Disclosure title="D’où viennent ces données">
             <ul className="space-y-1 text-xs text-muted-foreground">
               {m.sources.map((src) => (
                 <li key={src.key}>
@@ -543,10 +540,10 @@ export function MarketPage() {
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-muted-foreground">
-              Ventes publiées par la DGFiP deux fois par an, sans l’Alsace-Moselle ni Mayotte. Prix indicatifs : ils ne remplacent pas une estimation.
-            </p>
-          </Section>
+          </Disclosure>
+          <p className="text-xs text-muted-foreground">
+            Ventes publiées par la DGFiP deux fois par an, sans l’Alsace-Moselle ni Mayotte. Prix indicatifs : ils ne remplacent pas une estimation.
+          </p>
         </div>
       </div>
     </div>

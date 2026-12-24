@@ -53,7 +53,7 @@ test('sélectionner des parcelles au clic, d’un seul tenant, la garder au rech
   await expect(page.getByTestId('total-contenance')).toHaveText('510 m²');
   await expect(page).toHaveURL(/parcels=94046000AY0096%2C94046000AY0097/);
   // Altitudes de la sélection (F-04, Q6), mesurées par le worker (réponses IGN enregistrées).
-  await expect(page.getByTestId('elevation')).toHaveText('31,88 m à 32,55 m NGF · moyenne 32,2 m · dénivelé 0,67 m');
+  await expect(page.getByTestId('elevation')).toHaveText('de 31,88 m à 32,55 m · moyenne 32,2 m · dénivelé 0,67 m');
 
   // D'un seul tenant (Q4, revu le 13/10/2026) : une parcelle qui ne touche pas la sélection est refusée.
   await click(AY98);
@@ -75,6 +75,7 @@ test('fonds de carte : OpenStreetMap par défaut, plan IGN et photographies au c
   await page.goto(`/map?at=${VIEW.lat},${VIEW.lon},17`);
   await expect.poll(() => tiles.some((t) => t.startsWith('https://tile.openstreetmap.org/'))).toBe(true);
   expect(tiles.some((t) => t.includes('data.geopf.fr'))).toBe(false);
+  await page.getByText('Changer le fond de carte').click();
   await page.getByRole('radio', { name: 'Plan IGN' }).check();
   await expect.poll(() => tiles.some((t) => t.includes('PLANIGNV2'))).toBe(true);
   await page.getByRole('radio', { name: 'Photographies aériennes' }).check();
@@ -85,10 +86,12 @@ test('estomper le fond : effet immédiat, sans recharger la page, retenu à la v
   await page.goto(`/map?at=${VIEW.lat},${VIEW.lon},${VIEW.zoom}`);
   const tilePane = page.locator('.leaflet-tile-pane');
   await expect(tilePane).toHaveCSS('filter', 'none');
+  await page.getByText('Changer le fond de carte').click();
   await page.getByRole('checkbox', { name: 'Estomper le fond' }).check();
   await expect(page.locator('.leaflet-container')).toHaveClass(/map-muted/);
   await expect(tilePane).not.toHaveCSS('filter', 'none');
   await page.reload();
+  await page.getByText('Changer le fond de carte').click();
   await expect(page.getByRole('checkbox', { name: 'Estomper le fond' })).toBeChecked();
   await expect(page.locator('.leaflet-container')).toHaveClass(/map-muted/);
   await page.getByRole('checkbox', { name: 'Estomper le fond' }).uncheck();
@@ -102,7 +105,7 @@ test.describe('sur mobile', () => {
     await page.goto(`/map?at=${VIEW.lat},${VIEW.lon},${VIEW.zoom}`);
     await expect(page.getByText('Maisons-Alfort · cadastre du 1er septembre 2026')).toBeVisible();
     const map = (await page.locator('.leaflet-container').boundingBox())!;
-    const panel = (await page.getByRole('heading', { name: 'Choisir des parcelles' }).boundingBox())!;
+    const panel = (await page.getByRole('heading', { name: 'Choisir le terrain' }).boundingBox())!;
     expect(panel.y).toBeGreaterThan(map.y + map.height - 1);
     const { x, y } = await screenPoint(page, VIEW, AY96.lat, AY96.lon);
     await page.touchscreen.tap(x, y);

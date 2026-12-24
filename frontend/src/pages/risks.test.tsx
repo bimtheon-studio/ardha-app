@@ -147,7 +147,7 @@ const LAYERS = {
   defaultBasemap: 'absent',
   parcelsMinZoom: 16,
   riskLayers: [
-    { id: 'ppr-flood', label: 'Zonage des PPR inondation', url: 'https://wms', layers: 'PPRN_ZONE_INOND', legendUrl: 'https://wms/legend-ppr', attribution: 'G' },
+    { id: 'ppr-flood', label: 'Zones inondables (plan de prévention)', url: 'https://wms', layers: 'PPRN_ZONE_INOND', legendUrl: 'https://wms/legend-ppr', attribution: 'G' },
     { id: 'clay', label: 'Retrait-gonflement des argiles', url: 'https://wms', layers: 'ALEARG_REALISE', legendUrl: 'https://wms/legend-clay', attribution: 'G' },
   ],
   defaultRiskLayer: 'ppr-flood',
@@ -190,25 +190,25 @@ describe('page des risques', () => {
     expect(live).toHaveTextContent('(en cours)');
     expect(calls.find((c) => c.key === `POST /api/studies/${ID}/risks`)?.body).toEqual({ force: false });
 
-    await screen.findByRole('region', { name: 'Surcoûts indicatifs' }, { timeout: 3000 });
-    const synthesis = screen.getByRole('region', { name: 'Synthèse' });
+    await screen.findByRole('region', { name: 'Ce que ça peut coûter en plus' }, { timeout: 3000 });
+    const synthesis = screen.getByRole('region', { name: 'En bref' });
     expect(within(synthesis).getAllByRole('listitem').map((li) => li.dataset.severity)).toEqual(['medium', 'unknown']);
     expect(synthesis).toHaveTextContent('Aléa moyen');
     expect(screen.getByText('Analyse du 1 octobre 2026')).toBeInTheDocument();
-    const costs = screen.getByRole('region', { name: 'Surcoûts indicatifs' });
+    const costs = screen.getByRole('region', { name: 'Ce que ça peut coûter en plus' });
     expect(costs).toHaveTextContent('Adaptation à l’inondation');
     expect(costs).toHaveTextContent('+150 €/m²');
     expect(costs).toHaveTextContent('total +177 €/m²');
 
-    const parcels = screen.getByRole('region', { name: 'Par parcelle' });
+    const parcels = screen.getByRole('region', { name: 'Parcelle par parcelle' });
     expect(parcels).toHaveTextContent('moyen (centennal) : plus de 2 m');
     expect(parcels).toHaveTextContent('extrême : 0,5 à 1 m (submersion marine)');
-    expect(parcels).toHaveTextContent('cote de crue indicative : au moins 34,31 m NGF');
-    expect(parcels).toHaveTextContent('Indisponible (source muette) : à vérifier');
+    expect(parcels).toHaveTextContent('cote de crue indicative : au moins 34,31 m au-dessus de la mer');
+    expect(parcels).toHaveTextContent('Pas de réponse du service officiel : à vérifier');
     expect(parcels).toHaveTextContent('hors zone');
     expect(parcels).toHaveTextContent('aucune');
 
-    const communes = screen.getByRole('region', { name: 'Communes' });
+    const communes = screen.getByRole('region', { name: 'Dans la commune' });
     expect(within(communes).getByRole('link', { name: 'PPRI Marne et Seine' })).toHaveAttribute('href', result.communes[0]!.plans.status === 'ok' ? result.communes[0]!.plans.data[0]!.url : '');
     expect(communes).toHaveTextContent('ZR Interdiction : zone rouge de grand écoulement');
     expect(communes).toHaveTextContent('approuvé le 12/11/2007 (prescrit le 04/04/2003) · Inondation');
@@ -218,7 +218,7 @@ describe('page des risques', () => {
     expect(communes).toHaveTextContent('9 (dernier : Inondations et/ou Coulées de Boue, 15/01/2018)');
     expect(communes).toHaveTextContent('Aucun PPR sur la commune.');
 
-    const nearby = screen.getByRole('region', { name: 'Alentours' });
+    const nearby = screen.getByRole('region', { name: 'Autour du terrain' });
     expect(nearby).toHaveTextContent('1, la plus proche à 1,5 km');
     expect(nearby).toHaveTextContent('1, la plus proche à 392 m');
     expect(communes).toHaveTextContent('Données Géorisques du 25 septembre 2026');
@@ -226,7 +226,7 @@ describe('page des risques', () => {
     expect(within(nearby).getByRole('link', { name: 'fiche' })).toHaveAttribute('href', 'https://fiche');
     expect(nearby).toHaveTextContent('1, la plus proche à 111 m');
     expect(nearby).toHaveTextContent('Données OSM du 20 septembre 2026');
-    expect(screen.getByRole('region', { name: 'Sources' })).toHaveTextContent('Géorisques · Licence ouverte 2.0');
+    expect(screen.getByRole('region', { name: 'D’où viennent ces données' })).toHaveTextContent('Géorisques · Licence ouverte 2.0');
     // Calcul fini : le déroulé reste consultable, replié.
     expect(screen.getByText(/Déroulé de l’analyse \(5 étapes, dont certaines sans réponse\)/)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Calcul en cours' })).toBeNull();
@@ -241,39 +241,39 @@ describe('page des risques', () => {
     api({ [`GET /api/studies/${ID}/risks`]: () => ({ status: 200, body: state }) });
     renderAt(`/studies/${ID}/risks`);
     // Communes et alentours là ; parcelles, synthèse et bornes cherchées.
-    expect(await screen.findByRole('region', { name: 'Communes' })).toHaveTextContent('Maisons-Alfort');
-    expect(screen.getByRole('region', { name: 'Synthèse' })).toHaveTextContent('Synthèse dès que les communes et les parcelles sont connues');
-    expect(screen.getByRole('region', { name: 'Par parcelle' })).toHaveTextContent('Argiles, hauteurs d’eau et altitudes');
-    const nearby = screen.getByRole('region', { name: 'Alentours' });
+    expect(await screen.findByRole('region', { name: 'Dans la commune' })).toHaveTextContent('Maisons-Alfort');
+    expect(screen.getByRole('region', { name: 'En bref' })).toHaveTextContent('Synthèse dès que les communes et les parcelles sont connues');
+    expect(screen.getByRole('region', { name: 'Parcelle par parcelle' })).toHaveTextContent('Argiles, hauteurs d’eau et altitudes');
+    const nearby = screen.getByRole('region', { name: 'Autour du terrain' });
     expect(nearby).toHaveTextContent('BIO SPRINGER');
     expect(nearby).toHaveTextContent('OpenStreetMap répond parfois lentement');
     expect(mapProps?.cavities.map((c) => c.id)).toEqual(['C1']);
     expect(mapProps?.hydrants).toEqual([]);
     // Les parcelles arrivent, et la synthèse avec elles ; les bornes toujours cherchées.
     state = { ...running, partial: { ...early, parcels: result.parcels }, axes, surcharges };
-    expect(await screen.findByRole('region', { name: 'Surcoûts indicatifs' }, { timeout: 3000 })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Synthèse' })).toHaveTextContent('Aléa moyen');
-    expect(screen.getByRole('region', { name: 'Par parcelle' })).toHaveTextContent('AY 96');
+    expect(await screen.findByRole('region', { name: 'Ce que ça peut coûter en plus' }, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'En bref' })).toHaveTextContent('Aléa moyen');
+    expect(screen.getByRole('region', { name: 'Parcelle par parcelle' })).toHaveTextContent('AY 96');
     expect(screen.getAllByTestId('searching')).toHaveLength(1);
     // Les bornes, enfin.
     state = ready;
-    expect(await within(screen.getByRole('region', { name: 'Alentours' })).findByText('1, la plus proche à 111 m', {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await within(screen.getByRole('region', { name: 'Autour du terrain' })).findByText('1, la plus proche à 111 m', {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.queryByTestId('searching')).toBeNull();
   });
 
   it('une couche à la fois, PPR inondation d’abord, avec sa légende ; choix retenu dans le navigateur', async () => {
     api({ [`GET /api/studies/${ID}/risks`]: { status: 200, body: ready } });
     renderAt(`/studies/${ID}/risks`);
-    expect(await screen.findByRole('radio', { name: 'Zonage des PPR inondation' })).toBeChecked();
+    expect(await screen.findByRole('radio', { name: 'Zones inondables (plan de prévention)' })).toBeChecked();
     expect(await screen.findByTestId('risk-map')).toHaveTextContent('ppr-flood');
     const legend = screen.getByRole('region', { name: 'Légende' });
-    expect(within(legend).getByRole('img', { name: 'Légende : Zonage des PPR inondation' })).toHaveAttribute('src', 'https://wms/legend-ppr');
+    expect(within(legend).getByRole('img', { name: 'Légende : Zones inondables (plan de prévention)' })).toHaveAttribute('src', 'https://wms/legend-ppr');
     expect(legend).toHaveTextContent('Parcelles de l’étude');
     expect(legend).toHaveTextContent('Alentours, à moins de 500 m');
     expect(legend).toHaveTextContent('Borne incendie');
 
     await userEvent.click(screen.getByRole('radio', { name: 'Retrait-gonflement des argiles' }));
-    expect(screen.getByRole('radio', { name: 'Zonage des PPR inondation' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Zones inondables (plan de prévention)' })).not.toBeChecked();
     expect(screen.getByTestId('risk-map')).toHaveTextContent('clay');
     expect(within(legend).getByRole('img', { name: 'Légende : Retrait-gonflement des argiles' })).toBeInTheDocument();
     expect(localStorage.getItem('ardha.risks.layer')).toBe('clay');
@@ -301,8 +301,8 @@ describe('page des risques', () => {
       throw new Error('bloqué');
     };
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, clear: () => undefined });
-    await userEvent.click(screen.getByRole('radio', { name: 'Zonage des PPR inondation' }));
-    expect(screen.getByRole('radio', { name: 'Zonage des PPR inondation' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Zones inondables (plan de prévention)' }));
+    expect(screen.getByRole('radio', { name: 'Zones inondables (plan de prévention)' })).toBeChecked();
   });
 
   it('périmée : bandeau et « Recalculer » ; recalcul forcé ; échec affiché', async () => {
@@ -366,21 +366,21 @@ describe('page des risques', () => {
     };
     api({ [`GET /api/studies/${ID}/risks`]: { status: 200, body: { ...ready, result: calm, surcharges: [] } } });
     renderAt(`/studies/${ID}/risks`);
-    expect(await screen.findByRole('region', { name: 'Commune' })).toHaveTextContent('1 (dernier : Tempête)');
-    expect(screen.getByRole('region', { name: 'Par parcelle' })).toHaveTextContent('cote de crue indicative : 33,31 m NGF');
-    const nearby = screen.getByRole('region', { name: 'Alentours' });
+    expect(await screen.findByRole('region', { name: 'Dans la commune' })).toHaveTextContent('1 (dernier : Tempête)');
+    expect(screen.getByRole('region', { name: 'Parcelle par parcelle' })).toHaveTextContent('cote de crue indicative : 33,31 m au-dessus de la mer');
+    const nearby = screen.getByRole('region', { name: 'Autour du terrain' });
     expect(nearby).toHaveTextContent('Aucune.');
     expect(nearby).toHaveTextContent('Aucun.');
     expect(nearby).toHaveTextContent('Aucune connue.');
-    expect(screen.getByRole('region', { name: 'Surcoûts indicatifs' })).toHaveTextContent('Aucun surcoût de construction lié aux risques connus.');
+    expect(screen.getByRole('region', { name: 'Ce que ça peut coûter en plus' })).toHaveTextContent('Aucun surcoût de construction lié aux risques connus.');
     // Préférence qui ne désigne plus aucune couche : la couche par défaut.
-    expect(screen.getByRole('radio', { name: 'Zonage des PPR inondation' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Zones inondables (plan de prévention)' })).toBeChecked();
   });
 
   it('cavités indisponibles : pas de point sur la carte', async () => {
     api({ [`GET /api/studies/${ID}/risks`]: { status: 200, body: { ...ready, result: { ...result, cavities: off, hydrants: off } } } });
     renderAt(`/studies/${ID}/risks`);
-    await screen.findByRole('region', { name: 'Alentours' });
+    await screen.findByRole('region', { name: 'Autour du terrain' });
     await waitFor(() => expect(mapProps?.cavities).toEqual([]));
     expect(mapProps!.hydrants).toEqual([]);
   });

@@ -178,29 +178,29 @@ describe('page Foncier et marché', () => {
     expect(within(screen.getByRole('region', { name: 'Calcul en cours' })).getByTestId('step-count')).toHaveTextContent('2 / 3');
     expect(calls.find((c) => c.key === `POST /api/studies/${ID}/market`)?.body).toEqual({ force: false });
 
-    const prices = await screen.findByRole('region', { name: 'Prix au m²' }, { timeout: 3000 });
-    expect(nbsp(prices.textContent)).toContain('jusqu’au 31/12/2025, dans 500 m : 276 ventes comparables sur 331');
+    const prices = await screen.findByRole('region', { name: 'Prix au m² autour' }, { timeout: 3000 });
+    expect(nbsp(prices.textContent)).toContain('à moins de 500 m, sur les 12 mois jusqu’au 31/12/2025');
     const apartment = within(prices).getByText('Appartements').closest('li')!;
     expect(nbsp(apartment.textContent)).toContain('Ancien5 465 €/m²');
     expect(nbsp(apartment.textContent)).toContain('-1,3 % sur un an');
-    expect(nbsp(apartment.textContent)).toContain('Neuf (VEFA)7 131 €/m²');
+    expect(nbsp(apartment.textContent)).toContain('Neuf (sur plan)7 131 €/m²');
     const house = within(prices).getByText('Maisons').closest('li')!;
     expect(house).toHaveTextContent('Peu de ventes');
-    expect(house).toHaveTextContent('Neuf (VEFA) : aucune vente sur 12 mois');
+    expect(house).toHaveTextContent('Neuf (sur plan) : aucune vente sur 12 mois');
     const land = within(prices).getByText('Terrains à bâtir').closest('li')!;
     expect(nbsp(land.textContent)).toContain('Prix du terrain1 068 €/m²');
     expect(land).toHaveTextContent('+2 % sur un an');
     expect(screen.queryByRole('note')).toBeNull();
     expect(screen.getByText('Analyse du 2 octobre 2026')).toBeInTheDocument();
 
-    const history = screen.getByRole('region', { name: 'Historique' });
+    const history = screen.getByRole('region', { name: 'L’évolution des prix' });
     expect(within(history).getByRole('img', { name: 'Prix médian au m² par année' })).toBeInTheDocument();
     expect(history).toHaveTextContent('Appartements anciensMaisons anciennes');
     await userEvent.click(within(history).getByRole('button', { name: 'Par trimestre' }));
     expect(within(history).getByRole('img', { name: 'Prix médian au m² par trimestre' })).toBeInTheDocument();
     expect(within(history).getByRole('table')).toHaveTextContent('2025-T4');
 
-    const newBuild = screen.getByRole('region', { name: 'Neuf' });
+    const newBuild = screen.getByRole('region', { name: 'Le neuf' });
     expect(nbsp(newBuild.textContent)).toContain('Appartements : 7 131 €/m² (1 vente) · +30,5 % sur l’ancien');
     const rows = within(newBuild).getAllByRole('row').map((r) => nbsp(r.textContent));
     expect(rows.slice(1)).toEqual([
@@ -211,11 +211,11 @@ describe('page Foncier et marché', () => {
       '2025-T4Individuel—116,4 mois',
     ]);
 
-    const permits = screen.getByRole('region', { name: 'Logements autorisés (Sitadel)' });
+    const permits = screen.getByRole('region', { name: 'Les logements autorisés' });
     expect(permits).toHaveTextContent('Maisons-Alfort · données du 2 octobre 2026');
     expect(within(permits).getAllByRole('row').map((r) => r.textContent)).toEqual(['AnnéeAutorisésCommencésDont autorisés', '202595—83 collectif', '2024——2 new-kind']);
 
-    const indices = screen.getByRole('region', { name: 'Indices INSEE' });
+    const indices = screen.getByRole('region', { name: 'Les indices du bâtiment' });
     expect(nbsp(indices.textContent)).toContain('Indice du coût de la construction (ICC)2 103 (2026-Q2)+0,8 % sur un an');
     expect(indices).toHaveTextContent('138,9 (2026-07)');
     expect(screen.getByText(/Déroulé de l’analyse \(3 étapes, dont certaines sans réponse\)/)).toBeInTheDocument();
@@ -294,8 +294,8 @@ describe('page Foncier et marché', () => {
     renderAt(`/studies/${ID}/market`);
     const note = await screen.findByRole('note');
     expect(within(note).queryByRole('button')).toBeNull();
-    expect(screen.getByRole('region', { name: 'Prix au m²' })).toHaveTextContent('1 vente comparable sur 331');
-    expect(screen.getByRole('region', { name: 'Prix au m²' })).toHaveTextContent('0 % sur un an');
+    expect(screen.getByRole('region', { name: 'Prix au m² autour' })).toHaveTextContent('331 ventes dans ce rayon, dont 1 d’un seul logement');
+    expect(screen.getByRole('region', { name: 'Prix au m² autour' })).toHaveTextContent('0 % sur un an');
     expect(await screen.findByText('Les ventes n’ont pas pu être lues.')).toBeInTheDocument();
   });
 
@@ -309,10 +309,10 @@ describe('page Foncier et marché', () => {
     const view = renderAt(`/studies/${ID}/market`);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Les parcelles ou le rayon ont changé');
-    expect(screen.getByRole('region', { name: 'Prix au m²' })).toHaveTextContent('DVF ne couvre pas l’Alsace-Moselle ni Mayotte');
-    expect(screen.queryByRole('region', { name: 'Historique' })).toBeNull();
-    expect(screen.getByRole('region', { name: 'Neuf' })).toHaveTextContent('Aucune vente d’appartement en VEFA sur 12 mois.');
-    expect(screen.getAllByText('Indisponible (source muette) : à vérifier')).toHaveLength(3);
+    expect(screen.getByRole('region', { name: 'Prix au m² autour' })).toHaveTextContent('DVF ne couvre pas l’Alsace-Moselle ni Mayotte');
+    expect(screen.queryByRole('region', { name: 'L’évolution des prix' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Le neuf' })).toHaveTextContent('Aucune vente d’appartement en VEFA sur 12 mois.');
+    expect(screen.getAllByText('Pas de réponse du service officiel : à vérifier')).toHaveLength(3);
     await userEvent.click(within(alert).getByRole('button', { name: 'Recalculer' }));
     await waitFor(() => expect(calls.filter((c) => c.key === `POST /api/studies/${ID}/market`).at(-1)?.body).toEqual({ force: false }));
     expect(await screen.findByText('Préparation du calcul…')).toBeInTheDocument();
@@ -322,8 +322,8 @@ describe('page Foncier et marché', () => {
     renderAt(`/studies/${ID}/market`);
     const newer = await screen.findByRole('alert');
     expect(newer).toHaveTextContent('Des ventes DVF plus récentes sont en base');
-    expect(screen.getByRole('region', { name: 'Neuf' })).toHaveTextContent('Pas de chiffres publiés pour ce département.');
-    expect(screen.getByRole('region', { name: 'Logements autorisés (Sitadel)' })).toHaveTextContent('Aucun logement autorisé publié pour la commune.');
+    expect(screen.getByRole('region', { name: 'Le neuf' })).toHaveTextContent('Pas de chiffres publiés pour ce département.');
+    expect(screen.getByRole('region', { name: 'Les logements autorisés' })).toHaveTextContent('Aucun logement autorisé publié pour la commune.');
     await userEvent.click(within(newer).getByRole('button', { name: 'Recalculer' }));
     await waitFor(() => expect(calls.filter((c) => c.key === `POST /api/studies/${ID}/market`).at(-1)?.body).toEqual({ force: true }));
   });
@@ -350,7 +350,7 @@ describe('page Foncier et marché', () => {
   it('le lien de l’étape Foncier et marché mène à la page', async () => {
     api({ [`GET /api/studies/${ID}/thumbnail`]: { status: 404 } }, { ...study, steps: [{ key: 'land', label: 'Foncier et marché', state: 'todo', lot: null }] });
     renderAt(`/studies/${ID}`);
-    expect(await screen.findByRole('link', { name: 'Foncier et marché' })).toHaveAttribute('href', `/studies/${ID}/market`);
+    expect(await screen.findByRole('link', { name: /Combien ça vaut autour/ })).toHaveAttribute('href', `/studies/${ID}/market`);
   });
 });
 
