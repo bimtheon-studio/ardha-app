@@ -11,7 +11,7 @@ import { Link, useParams } from 'react-router';
 
 import { LiveProgress, Progress, Section, Value } from '@/components/AnalysisProgress';
 import { Disclosure } from '@/components/Disclosure';
-import { PageError } from '@/components/PageError';
+import { mustShowError, PageError } from '@/components/PageError';
 import { Loading } from '@/components/Loading';
 import { PriceChart, type Series } from '@/components/PriceChart';
 import { Button } from '@/components/ui/button';
@@ -119,7 +119,7 @@ function Prices({ dvf, radiusM, next, onWiden }: { dvf: Dvf; radiusM: number; ne
           <PriceCard key={c} category={c} indicators={dvf.indicators} />
         ))}
       </ul>
-      <p className="text-xs text-muted-foreground">Pour une maison ou un appartement : prix au m² habitable, terrain compris. Pour un terrain : prix au m² de terrain.</p>
+      <p className="text-xs text-muted-foreground">Pour une maison ou un appartement : prix au m² de surface bâtie déclarée à la vente, terrain compris. Pour un terrain : prix au m² de terrain.</p>
     </div>
   );
 }
@@ -405,7 +405,7 @@ export function MarketPage() {
     }
   }, [status, editable, request]);
 
-  const failed = [study, market].find((q) => q.isError && !q.data);
+  const failed = [study, market].find(mustShowError);
   if (failed) return <PageError error={failed.error!} onRetry={() => void failed.refetch()} />;
   if (!study.data || !market.data) return <Loading />;
   const s = study.data;

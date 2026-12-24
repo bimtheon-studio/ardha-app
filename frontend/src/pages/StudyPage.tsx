@@ -7,7 +7,7 @@ import { ArrowRight, Check, Copy, Euro, LoaderCircle, MapPinned, Pencil, ShieldA
 import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
-import { PageError } from '@/components/PageError';
+import { mustShowError, PageError } from '@/components/PageError';
 import { Loading } from '@/components/Loading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -101,7 +101,7 @@ export function StudyPage() {
   const restore = useRestoreStudy();
   const [editing, setEditing] = useState<'name' | 'address' | null>(null);
 
-  if (study.isError && !study.data) return <PageError error={study.error} onRetry={() => void study.refetch()} />;
+  if (mustShowError(study)) return <PageError error={study.error!} onRetry={() => void study.refetch()} />;
   if (!study.data) return <Loading />;
   const s = study.data;
   const inTrash = s.deletedAt !== null;

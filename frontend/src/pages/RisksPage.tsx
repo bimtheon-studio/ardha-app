@@ -11,7 +11,7 @@ import { Link, useParams } from 'react-router';
 
 import { type Known, LiveProgress, Progress, Section, Value } from '@/components/AnalysisProgress';
 import { Disclosure } from '@/components/Disclosure';
-import { PageError } from '@/components/PageError';
+import { mustShowError, PageError } from '@/components/PageError';
 import { Loading } from '@/components/Loading';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/dates';
@@ -324,7 +324,7 @@ export function RisksPage() {
     }
   }
 
-  const failed = [study, risks].find((q) => q.isError && !q.data);
+  const failed = [study, risks].find(mustShowError);
   if (failed) return <PageError error={failed.error!} onRetry={() => void failed.refetch()} />;
   if (!study.data || !risks.data) return <Loading />;
   const s = study.data;

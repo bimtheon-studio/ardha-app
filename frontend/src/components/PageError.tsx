@@ -6,6 +6,11 @@ import { Link } from 'react-router';
 import { CallError } from '@/api/client';
 import { Button } from '@/components/ui/button';
 
+/** Vrai s’il n’y a plus rien à montrer : une étude purgée (404) efface aussi ce qui était déjà lu. */
+export function mustShowError(q: { isError: boolean; error: Error | null; data?: unknown }): boolean {
+  return q.isError && (!q.data || (q.error instanceof CallError && q.error.status === 404));
+}
+
 export function PageError({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const notFound = error instanceof CallError && error.status === 404;
   return (
