@@ -100,8 +100,10 @@ function Prices({ dvf, radiusM, next, onWiden }: { dvf: Dvf; radiusM: number; ne
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Prix du milieu des ventes (autant au-dessus qu’au-dessous), à moins de {meters(radiusM)}, sur les 12 mois jusqu’au {dvf.horizon ? dayMonthYear(dvf.horizon) : '—'} : {dvf.comparableCount} vente
-        {dvf.comparableCount > 1 ? 's' : ''} retenue{dvf.comparableCount > 1 ? 's' : ''} sur {dvf.saleCount}.
+        Prix du milieu des ventes (autant au-dessus qu’au-dessous), à moins de {meters(radiusM)}, sur les 12 mois jusqu’au {dvf.horizon ? dayMonthYear(dvf.horizon) : '—'}. Chaque carte indique combien de ventes comptent dans son prix.
+      </p>
+      <p className="text-xs text-muted-foreground">
+        Toutes dates confondues : {dvf.saleCount} vente{dvf.saleCount > 1 ? 's' : ''} dans ce rayon, dont {dvf.comparableCount} d’un seul logement ou d’un terrain à bâtir.
       </p>
       {few && (
         <div role="note" className="flex flex-wrap items-center gap-3 border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-900">
@@ -406,7 +408,7 @@ export function MarketPage() {
   }, [status, editable, request]);
 
   const failed = [study, market].find(mustShowError);
-  if (failed) return <PageError error={failed.error!} onRetry={() => void failed.refetch()} />;
+  if (failed) return <PageError error={failed.error!} onRetry={() => void Promise.all([study.refetch(), market.refetch()])} />;
   if (!study.data || !market.data) return <Loading />;
   const s = study.data;
   const m = market.data;
@@ -501,7 +503,7 @@ export function MarketPage() {
               <Disclosure title="Le neuf" hint="Logements vendus sur plan.">
                 <NewBuild result={result} />
               </Disclosure>
-              <Disclosure title="Les constructions autorisées" hint="Permis accordés dans la commune (Sitadel).">
+              <Disclosure title="Les logements autorisés" hint="Logements autorisés et commencés dans la commune (Sitadel).">
                 <Permits result={result} />
               </Disclosure>
               <Disclosure title="Les indices du bâtiment" hint="Coût de la construction et prix, suivis par l’INSEE.">

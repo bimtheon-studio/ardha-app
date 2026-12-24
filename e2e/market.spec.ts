@@ -18,11 +18,11 @@ test('l’étape Foncier et marché de Maisons-Alfort AY96 + AY97 : prix, neuf, 
   await page.goto(`/studies/${id}`);
   await page.getByRole('link', { name: /Combien ça vaut autour/ }).click();
   const prices = page.getByRole('region', { name: 'Prix au m² autour' });
-  await expect(prices).toContainText('276 ventes retenues sur 331', { timeout: 30_000 });
+  await expect(prices).toContainText('331 ventes dans ce rayon, dont 276', { timeout: 30_000 });
   expect(plain(await prices.textContent())).toContain('Ancien5 465 €/m²');
-  for (const title of ['Le neuf', 'Les constructions autorisées', 'Les indices du bâtiment']) await page.getByRole('region', { name: title }).locator('summary').click();
+  for (const title of ['Le neuf', 'Les logements autorisés', 'Les indices du bâtiment']) await page.getByRole('region', { name: title }).locator('summary').click();
   expect(plain(await page.getByRole('region', { name: 'Le neuf' }).textContent())).toContain('2026-T2Collectif5 739 €/m²957');
-  await expect(page.getByRole('region', { name: 'Les constructions autorisées' })).toContainText('Maisons-Alfort');
+  await expect(page.getByRole('region', { name: 'Les logements autorisés' })).toContainText('Maisons-Alfort');
   await expect(page.getByRole('region', { name: 'Les indices du bâtiment' })).toContainText('Prix des appartements anciens, Val-de-Marne');
   await expect(page.getByText('Indisponible (source muette)')).toHaveCount(0);
 
@@ -36,7 +36,7 @@ test('l’étape Foncier et marché de Maisons-Alfort AY96 + AY97 : prix, neuf, 
 
   // Un rayon plus large : l'analyse se refait, l'étude le garde.
   await page.getByRole('group', { name: 'Rayon des ventes comparables' }).getByRole('button', { name: '1 km' }).click();
-  await expect(prices).toContainText('783 ventes retenues sur 1010', { timeout: 30_000 });
+  await expect(prices).toContainText('1010 ventes dans ce rayon, dont 783', { timeout: 30_000 });
   await expect(page.getByText('1010 ventes dans 1 km')).toBeVisible();
 
   await page.getByRole('link', { name: 'Retour au terrain' }).click();

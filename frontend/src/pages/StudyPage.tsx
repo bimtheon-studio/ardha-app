@@ -141,26 +141,25 @@ export function StudyPage() {
             {s.nameIsProvisional && <p className="text-xs text-muted-foreground">Nom provisoire : il sera proposé d’après l’adresse.</p>}
           </div>
 
-          {!inTrash && (
-            <ul className="space-y-2" aria-label="Que voulez-vous savoir ?">
-              {QUESTIONS.map(({ key, path, icon: Icon, title, text }) => {
-                const done = s.steps.find((step) => step.key === key)?.state === 'done';
-                return (
-                  <li key={key}>
-                    <Link to={`/studies/${s.id}/${path}`} className="flex items-center gap-3 border-2 border-primary bg-card p-4 hover:bg-primary hover:text-primary-foreground [&:hover_*]:text-primary-foreground">
-                      <Icon className="size-6 shrink-0 text-primary" aria-hidden />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-lg font-bold">{title}</span>
-                        <span className="block text-sm text-muted-foreground">{text}</span>
-                      </span>
-                      {done && <Check className="size-5 shrink-0 text-success" aria-label="déjà calculé" />}
-                      <ArrowRight className="size-5 shrink-0 text-primary" aria-hidden />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {/* Aussi dans la corbeille : les analyses déjà faites restent consultables en lecture seule. */}
+          <ul className="space-y-2" aria-label="Que voulez-vous savoir ?">
+            {QUESTIONS.map(({ key, path, icon: Icon, title, text }) => {
+              const done = s.steps.find((step) => step.key === key)?.state === 'done';
+              return (
+                <li key={key}>
+                  <Link to={`/studies/${s.id}/${path}`} className="flex items-center gap-3 border-2 border-primary bg-card p-4 hover:bg-primary hover:text-primary-foreground [&:hover_*]:text-primary-foreground">
+                    <Icon className="size-6 shrink-0 text-primary" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-lg font-bold">{title}</span>
+                      <span className="block text-sm text-muted-foreground">{text}</span>
+                    </span>
+                    {done && <Check className="size-5 shrink-0 text-success" aria-label="déjà calculé" />}
+                    <ArrowRight className="size-5 shrink-0 text-primary" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
           {upcoming.length > 0 && <p className="text-sm text-muted-foreground">Bientôt ici : {upcoming.join(', ')}.</p>}
 
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">

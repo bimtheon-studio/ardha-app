@@ -179,7 +179,7 @@ describe('page Foncier et marché', () => {
     expect(calls.find((c) => c.key === `POST /api/studies/${ID}/market`)?.body).toEqual({ force: false });
 
     const prices = await screen.findByRole('region', { name: 'Prix au m² autour' }, { timeout: 3000 });
-    expect(nbsp(prices.textContent)).toContain('à moins de 500 m, sur les 12 mois jusqu’au 31/12/2025 : 276 ventes retenues sur 331');
+    expect(nbsp(prices.textContent)).toContain('à moins de 500 m, sur les 12 mois jusqu’au 31/12/2025');
     const apartment = within(prices).getByText('Appartements').closest('li')!;
     expect(nbsp(apartment.textContent)).toContain('Ancien5 465 €/m²');
     expect(nbsp(apartment.textContent)).toContain('-1,3 % sur un an');
@@ -211,7 +211,7 @@ describe('page Foncier et marché', () => {
       '2025-T4Individuel—116,4 mois',
     ]);
 
-    const permits = screen.getByRole('region', { name: 'Les constructions autorisées' });
+    const permits = screen.getByRole('region', { name: 'Les logements autorisés' });
     expect(permits).toHaveTextContent('Maisons-Alfort · données du 2 octobre 2026');
     expect(within(permits).getAllByRole('row').map((r) => r.textContent)).toEqual(['AnnéeAutorisésCommencésDont autorisés', '202595—83 collectif', '2024——2 new-kind']);
 
@@ -294,7 +294,7 @@ describe('page Foncier et marché', () => {
     renderAt(`/studies/${ID}/market`);
     const note = await screen.findByRole('note');
     expect(within(note).queryByRole('button')).toBeNull();
-    expect(screen.getByRole('region', { name: 'Prix au m² autour' })).toHaveTextContent('1 vente retenue sur 331');
+    expect(screen.getByRole('region', { name: 'Prix au m² autour' })).toHaveTextContent('331 ventes dans ce rayon, dont 1 d’un seul logement');
     expect(screen.getByRole('region', { name: 'Prix au m² autour' })).toHaveTextContent('0 % sur un an');
     expect(await screen.findByText('Les ventes n’ont pas pu être lues.')).toBeInTheDocument();
   });
@@ -323,7 +323,7 @@ describe('page Foncier et marché', () => {
     const newer = await screen.findByRole('alert');
     expect(newer).toHaveTextContent('Des ventes DVF plus récentes sont en base');
     expect(screen.getByRole('region', { name: 'Le neuf' })).toHaveTextContent('Pas de chiffres publiés pour ce département.');
-    expect(screen.getByRole('region', { name: 'Les constructions autorisées' })).toHaveTextContent('Aucun logement autorisé publié pour la commune.');
+    expect(screen.getByRole('region', { name: 'Les logements autorisés' })).toHaveTextContent('Aucun logement autorisé publié pour la commune.');
     await userEvent.click(within(newer).getByRole('button', { name: 'Recalculer' }));
     await waitFor(() => expect(calls.filter((c) => c.key === `POST /api/studies/${ID}/market`).at(-1)?.body).toEqual({ force: true }));
   });

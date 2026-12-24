@@ -313,6 +313,7 @@ describe('page de l’étude', () => {
     expect(await screen.findByText('Cette étude est dans la corbeille ; elle sera effacée le 31 octobre 2026.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Renommer l’étude' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Modifier les parcelles' })).toBeNull();
+    expect(screen.getByRole('link', { name: /Quels sont les risques/ })).toHaveAttribute('href', `/studies/${ID}/risks`);
     await userEvent.click(screen.getByRole('button', { name: 'Restaurer' }));
     expect(await screen.findByRole('link', { name: 'Modifier les parcelles' })).toBeInTheDocument();
   });

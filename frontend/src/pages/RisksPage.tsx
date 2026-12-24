@@ -325,7 +325,7 @@ export function RisksPage() {
   }
 
   const failed = [study, risks].find(mustShowError);
-  if (failed) return <PageError error={failed.error!} onRetry={() => void failed.refetch()} />;
+  if (failed) return <PageError error={failed.error!} onRetry={() => void Promise.all([study.refetch(), risks.refetch()])} />;
   if (!study.data || !risks.data) return <Loading />;
   const s = study.data;
   const r = risks.data;
