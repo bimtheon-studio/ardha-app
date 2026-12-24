@@ -12,16 +12,18 @@ test('l’étape Risques de Maisons-Alfort AY96 + AY97 : synthèse, PPRI, hauteu
   const { id } = (await r.json()) as { id: string };
 
   await page.goto(`/studies/${id}`);
-  await page.getByRole('link', { name: 'Risques' }).click();
-  const synthesis = page.getByRole('region', { name: 'Synthèse' });
+  await page.getByRole('link', { name: /Quels sont les risques/ }).click();
+  const synthesis = page.getByRole('region', { name: 'En bref' });
   await expect(synthesis).toContainText('Aléa moyen', { timeout: 15_000 });
   await expect(synthesis).toContainText('Exposition moyen');
   await expect(synthesis).toContainText('Classe 1 · Faible');
   await expect(synthesis).toContainText('Zone 1 · Très faible');
-  await expect(page.getByRole('region', { name: 'Par parcelle' })).toContainText('moyen (centennal) : plus de 2 m');
-  await expect(page.getByRole('region', { name: 'Par parcelle' })).toContainText('cote de crue indicative : au moins 34,31 m NGF');
+  // Le détail est replié : la réponse se lit d'abord.
+  for (const title of ['Parcelle par parcelle', 'Autour du terrain', 'Dans la commune']) await page.getByRole('region', { name: title }).locator('summary').first().click();
+  await expect(page.getByRole('region', { name: 'Parcelle par parcelle' })).toContainText('moyen (centennal) : plus de 2 m');
+  await expect(page.getByRole('region', { name: 'Parcelle par parcelle' })).toContainText('cote de crue indicative : au moins 34,31 m au-dessus de la mer');
   await expect(page.getByRole('link', { name: 'PPRI Marne et Seine' })).toHaveAttribute('href', /94DDT20090002$/);
-  await expect(page.getByRole('region', { name: 'Alentours' })).toContainText('7, la plus proche à 111 m');
+  await expect(page.getByRole('region', { name: 'Autour du terrain' })).toContainText('7, la plus proche à 111 m');
   await expect(page.getByText('Indisponible (source muette)')).toHaveCount(0);
 
   // Une couche à la fois, PPR inondation d'abord, avec sa légende ; carte cadrée sur les alentours à
@@ -36,8 +38,8 @@ test('l’étape Risques de Maisons-Alfort AY96 + AY97 : synthèse, PPRI, hauteu
   await expect(page.getByRole('img', { name: 'Légende : Hauteurs d’eau, crue moyenne (TRI)' })).toBeVisible();
 
   // L'étape est faite ; une parcelle de plus la rend à refaire, et l'analyse périmée.
-  await page.getByRole('link', { name: 'Retour à l’étude' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Risques' })).toContainText('faite');
+  await page.getByRole('link', { name: 'Retour au terrain' }).click();
+  await expect(page.getByRole('link', { name: /Quels sont les risques/ }).getByLabel('déjà calculé')).toBeVisible();
   await page.request.put(`/api/studies/${id}/parcels/94046000AY0095`);
   await page.goto(`/studies/${id}/risks`);
   await expect(page.getByRole('alert')).toContainText('Les parcelles de l’étude ont changé depuis cette analyse');

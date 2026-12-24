@@ -10,6 +10,8 @@ import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'rea
 import { Link, useParams } from 'react-router';
 
 import { type Known, LiveProgress, Progress, Section, Value } from '@/components/AnalysisProgress';
+import { Disclosure } from '@/components/Disclosure';
+import { PageError } from '@/components/PageError';
 import { Loading } from '@/components/Loading';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/dates';
@@ -30,6 +32,16 @@ const SEVERITY_STYLE: Record<NonNullable<StudyRisks['axes']>[number]['severity']
   none: 'border-emerald-300 bg-emerald-50 text-emerald-900',
   unknown: 'border-border bg-muted text-muted-foreground',
 };
+/** Ce que veut dire chaque axe, sans vocabulaire de spécialiste. */
+const AXIS_MEANING = {
+  flood: 'L’eau peut-elle monter jusqu’au terrain ?',
+  clay: 'Un sol argileux gonfle avec la pluie et se rétracte au sec : les fondations en tiennent compte.',
+  radon: 'Gaz naturel du sous-sol, qui peut s’accumuler dans les pièces basses.',
+  seismic: 'Tremblements de terre, de la zone 1 (très faible) à la zone 5 (forte).',
+} as const;
+const POLLUTION_KIND = { SIS: 'Sol pollué connu', CASIAS: 'Ancienne activité' } as const;
+/** Au-delà, la liste se déplie à la demande. */
+const SHOWN = 5;
 const PREF_KEY = 'ardha.risks.layer';
 
 /** Couche choisie lors d'une visite précédente (Q13), ou `null`. */
@@ -142,8 +154,8 @@ function Parcels({ parcels }: { parcels: NonNullable<Result['parcels']> }) {
         <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
           <tr>
             <th className="px-3 py-2 font-medium">Parcelle</th>
-            <th className="px-3 py-2 font-medium">Argiles</th>
-            <th className="px-3 py-2 font-medium">Inondation (TRI)</th>
+            <th className="px-3 py-2 font-medium">Sol argileux</th>
+            <th className="px-3 py-2 font-medium">Inondation</th>
             <th className="px-3 py-2 font-medium">Altitudes</th>
           </tr>
         </thead>
@@ -193,7 +205,7 @@ function Parcels({ parcels }: { parcels: NonNullable<Result['parcels']> }) {
                 {p.floodLevel && (
                   <p className="text-xs text-muted-foreground">
                     cote de crue indicative : {p.floodLevel.atLeast ? 'au moins ' : ''}
-                    {p.floodLevel.level.toLocaleString('fr-FR')} m NGF
+                    {p.floodLevel.level.toLocaleString('fr-FR')} m au-dessus de la mer
                   </p>
                 )}
               </td>
@@ -205,17 +217,34 @@ function Parcels({ parcels }: { parcels: NonNullable<Result['parcels']> }) {
   );
 }
 
+function PollutedList({ items }: { items: Extract<NonNullable<Result['pollutedSites']>, { status: 'ok' }>['data']['items'] }) {
+  return (
+    <ul className="text-sm">
+      {items.map((x) => (
+        <li key={x.id}>
+          <span className="font-medium">{POLLUTION_KIND[x.kind]}</span> : {x.name ?? x.id} · {meters(x.distanceM)}
+          {x.url && (
+            <a href={x.url} target="_blank" rel="noreferrer" className="ml-1 text-primary hover:underline">
+              fiche
+            </a>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Nearby({ result }: { result: Result }) {
   return (
     <ul className="divide-y border text-sm">
       <li className="px-3 py-2">
-        <p className="font-medium">Cavités souterraines à moins de {meters(result.radii.nearbyM)}</p>
+        <p className="font-medium">Vides sous terre (cavités) à moins de {meters(result.radii.nearbyM)}</p>
         <Later of={result.cavities}>
           {(c) => (c.items.length === 0 ? <p className="text-muted-foreground">Aucune.</p> : <p>{c.items.length}, la plus proche à {meters(c.items[0]!.distanceM)}</p>)}
         </Later>
       </li>
       <li className="px-3 py-2">
-        <p className="font-medium">Installations classées à moins de {meters(result.radii.nearbyM)}</p>
+        <p className="font-medium">Sites industriels surveillés à moins de {meters(result.radii.nearbyM)}</p>
         <Later of={result.installations}>
           {(i) => (
             <>
@@ -234,30 +263,30 @@ function Nearby({ result }: { result: Result }) {
         </Later>
       </li>
       <li className="px-3 py-2">
-        <p className="font-medium">Sols pollués à moins de {meters(result.radii.nearbyM)}</p>
+        <p className="font-medium">Pollution des sols à moins de {meters(result.radii.nearbyM)}</p>
         <Later of={result.pollutedSites}>
           {(s) =>
             s.items.length === 0 ? (
               <p className="text-muted-foreground">Aucun.</p>
             ) : (
-              <ul className="text-xs">
-                {s.items.map((x) => (
-                  <li key={x.id}>
-                    <span className="font-medium">{x.kind}</span> {x.name ?? x.id} · {meters(x.distanceM)}
-                    {x.url && (
-                      <a href={x.url} target="_blank" rel="noreferrer" className="ml-1 text-primary hover:underline">
-                        fiche
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <>
+                <p className="text-muted-foreground">
+                  {s.items.length}, le plus proche à {meters(Math.min(...s.items.map((x) => x.distanceM)))}
+                </p>
+                <PollutedList items={s.items.slice(0, SHOWN)} />
+                {s.items.length > SHOWN && (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer py-1 text-primary">Voir les {s.items.length - SHOWN} autres</summary>
+                    <PollutedList items={s.items.slice(SHOWN)} />
+                  </details>
+                )}
+              </>
             )
           }
         </Later>
       </li>
       <li className="px-3 py-2">
-        <p className="font-medium">Bornes incendie à moins de {meters(result.radii.hydrantsM)} (OpenStreetMap, indicatif)</p>
+        <p className="font-medium">Bornes incendie à moins de {meters(result.radii.hydrantsM)} (indicatif)</p>
         {result.hydrants?.status === 'ok' && <p className="text-xs text-muted-foreground">Données OSM du {formatDate(result.hydrants.data.asOf)}</p>}
         <Later of={result.hydrants} waiting="Recherche en cours ; OpenStreetMap répond parfois lentement, le reste de l’analyse n’attend pas.">
           {(h) => (h.items.length === 0 ? <p className="text-muted-foreground">Aucune connue.</p> : <p>{h.items.length}, la plus proche à {meters(h.items[0]!.distanceM)}</p>)}
@@ -295,18 +324,8 @@ export function RisksPage() {
     }
   }
 
-  if (study.isError || risks.isError) {
-    return (
-      <div className="mx-auto max-w-3xl space-y-3 px-4 py-12">
-        <h1 className="text-2xl">Étude introuvable</h1>
-        <Button variant="outline" asChild>
-          <Link to="/">
-            <ArrowLeft /> Mes études
-          </Link>
-        </Button>
-      </div>
-    );
-  }
+  const failed = [study, risks].find((q) => q.isError && !q.data);
+  if (failed) return <PageError error={failed.error!} onRetry={() => void failed.refetch()} />;
   if (!study.data || !risks.data) return <Loading />;
   const s = study.data;
   const r = risks.data;
@@ -322,11 +341,11 @@ export function RisksPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-6">
       <Link to={`/studies/${id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Retour à l’étude
+        <ArrowLeft className="size-4" /> Retour au terrain
       </Link>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <p className="eyebrow text-primary">Risques</p>
+          <p className="eyebrow text-primary">Quels sont les risques ?</p>
           <h1 className="text-2xl">{s.name}</h1>
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
             {busy ? (
@@ -368,25 +387,26 @@ export function RisksPage() {
       <div className="grid gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
           {!r.axes && busy && (
-            <Section title="Synthèse">
+            <Section title="En bref">
               <Searching>Synthèse dès que les communes et les parcelles sont connues…</Searching>
             </Section>
           )}
           {r.axes && (
-            <Section title="Synthèse">
+            <Section title="En bref">
               <ul className="grid gap-2 sm:grid-cols-2">
                 {r.axes.map((a) => (
                   <li key={a.key} className={`border px-3 py-2 ${SEVERITY_STYLE[a.severity]}`} data-severity={a.severity}>
                     <p className="text-xs font-medium tracking-wide uppercase opacity-80">{a.label}</p>
                     <p className="font-semibold">{a.state}</p>
-                    {a.detail && <p className="text-xs">{a.detail}</p>}
+                    {a.detail && <p className="text-sm">{a.detail}</p>}
+                    <p className="mt-1 text-sm opacity-80">{AXIS_MEANING[a.key]}</p>
                   </li>
                 ))}
               </ul>
             </Section>
           )}
           {r.surcharges && (
-            <Section title="Surcoûts indicatifs">
+            <Section title="Ce que ça peut coûter en plus">
               {r.surcharges.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Aucun surcoût de construction lié aux risques connus.</p>
               ) : (
@@ -413,11 +433,15 @@ export function RisksPage() {
           )}
           {(result || busy) && (
             <>
-              <Section title="Par parcelle">{result?.parcels ? <Parcels parcels={result.parcels} /> : <Searching>Argiles, hauteurs d’eau et altitudes…</Searching>}</Section>
-              <Section title={(result?.communes?.length ?? new Set(s.parcels.map((p) => p.communeCode)).size) > 1 ? 'Communes' : 'Commune'}>
+              <Disclosure title="Parcelle par parcelle" hint="Sol, inondation, altitude.">
+                {result?.parcels ? <Parcels parcels={result.parcels} /> : <Searching>Argiles, hauteurs d’eau et altitudes…</Searching>}
+              </Disclosure>
+              <Disclosure title="Autour du terrain" hint="Pollution, industries, cavités, bornes incendie.">
+                {result ? <Nearby result={result} /> : <Searching />}
+              </Disclosure>
+              <Disclosure title="Dans la commune" hint="Plans de prévention et catastrophes naturelles passées.">
                 {result?.communes ? result.communes.map((c) => <Commune key={c.code} c={c} />) : <Searching>Radon, sismicité, PPR, arrêtés CatNat…</Searching>}
-              </Section>
-              <Section title="Alentours">{result ? <Nearby result={result} /> : <Searching />}</Section>
+              </Disclosure>
             </>
           )}
           {!result && !busy && r.status !== 'failed' && <p className="text-sm text-muted-foreground">Aucune analyse pour l’instant.</p>}
@@ -451,7 +475,7 @@ export function RisksPage() {
             )}
           </div>
           <RiskLayerPicker layers={riskLayers} value={shown} onChange={choose} />
-          <Section title="Sources">
+          <Disclosure title="D’où viennent ces données">
             <ul className="space-y-1 text-xs text-muted-foreground">
               {r.sources.map((src) => (
                 <li key={src.key}>
@@ -462,10 +486,10 @@ export function RisksPage() {
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-muted-foreground">
-              Informations indicatives : seuls les documents officiels (PPR, arrêtés, règlement d’urbanisme) font foi.
-            </p>
-          </Section>
+          </Disclosure>
+          <p className="text-xs text-muted-foreground">
+            Informations indicatives : seuls les documents officiels (PPR, arrêtés, règlement d’urbanisme) font foi.
+          </p>
         </div>
       </div>
     </div>

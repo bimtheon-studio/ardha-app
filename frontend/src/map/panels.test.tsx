@@ -29,7 +29,7 @@ describe('SelectionPanel', () => {
     render(<SelectionPanel {...panel} pending={false} communeNames={new Map()} selection={[{ id: feature.id, geometry: feature.geometry, contenance: null, feature }]} />);
     expect(screen.getByText('37023')).toBeInTheDocument();
     expect(screen.getByText('—')).toBeInTheDocument();
-    expect(screen.getByText('1 parcelle(s) sans contenance cadastrale, hors du total.')).toBeInTheDocument();
+    expect(screen.getByText('1 parcelle(s) sans surface au cadastre, hors du total.')).toBeInTheDocument();
   });
 
   it('sélection en attente de ses géométries', () => {
@@ -45,7 +45,7 @@ describe('ElevationSummary (Q6)', () => {
     const calls = fakeApi({ 'GET /api/parcels/elevation': { status: 200, body: { overall: stats, parcels: [], source: 'IGN, RGE ALTI®' } } });
     render(<ElevationSummary ids={['94046000AY0097', '94046000AY0096']} />);
     expect(screen.getByText('Mesure des altitudes…')).toBeInTheDocument();
-    expect(await screen.findByTestId('elevation', {}, { timeout: 3000 })).toHaveTextContent('31,88 m à 32,55 m NGF · moyenne 32,2 m · dénivelé 0,67 m');
+    expect(await screen.findByTestId('elevation', {}, { timeout: 3000 })).toHaveTextContent('de 31,88 m à 32,55 m · moyenne 32,2 m · dénivelé 0,67 m');
     expect(screen.getByText('IGN, RGE ALTI®')).toBeInTheDocument();
     expect(calls.map((c) => c.key)).toEqual(['GET /api/parcels/elevation?ids=94046000AY0096%2C94046000AY0097']);
   });

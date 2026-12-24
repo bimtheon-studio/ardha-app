@@ -68,7 +68,7 @@ test('créer une étude depuis la carte, la renommer, en modifier les parcelles,
   await expect(page.getByRole('list', { name: 'Parcelles de l’étude' }).getByRole('listitem')).toHaveCount(3);
 
   // L'accueil la montre, vignette comprise ; la recherche la trouve par son adresse.
-  await page.getByRole('link', { name: 'Mes études' }).click();
+  await page.getByRole('link', { name: 'Mes études', exact: true }).click();
   const card = page.getByRole('list', { name: 'Études' }).getByRole('listitem');
   await expect(card).toHaveCount(1);
   await expect(card).toContainText('Maisons-Alfort · 3 parcelles');

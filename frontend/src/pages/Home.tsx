@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useMe } from '@/auth/session';
+import { EmptyState } from '@/components/EmptyState';
+import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useDebounced } from '@/map/useDebounced';
@@ -41,23 +43,19 @@ export function Home() {
   const list = studies.data ?? [];
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 md:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <p className="eyebrow text-primary">Bonjour {me?.name}</p>
-          <h1 className="text-3xl">Mes études</h1>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" asChild>
+      <div className="space-y-2">
+      <p className="eyebrow text-primary">Bonjour {me?.name}</p>
+      <PageHeader
+        title="Mes études"
+        description="Une étude, c’est un terrain : ses parcelles, ses risques et les prix autour."
+        actions={
+          <Button variant="ghost" asChild>
             <Link to="/studies/trash">
               <Trash2 /> Corbeille
             </Link>
           </Button>
-          <Button asChild>
-            <Link to="/map">
-              <Plus /> Nouvelle étude
-            </Link>
-          </Button>
-        </div>
+        }
+      />
       </div>
 
       {trashed && (
@@ -74,11 +72,13 @@ export function Home() {
         </p>
       )}
 
+      {(list.length > 0 || q) && (
       <label className="relative block max-w-md">
         <span className="sr-only">Rechercher une étude</span>
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nom, commune ou adresse" className="pl-9" />
       </label>
+      )}
 
       {studies.isError ? (
         <div role="alert" className="space-y-2 text-sm">
@@ -92,15 +92,17 @@ export function Home() {
       ) : list.length === 0 && q ? (
         <p className="text-sm text-muted-foreground">Aucune étude ne correspond à « {q} ».</p>
       ) : list.length === 0 ? (
-        <div className="space-y-3 border border-dashed p-8 text-center">
-          <p className="font-medium">Aucune étude pour l’instant</p>
-          <p className="text-sm text-muted-foreground">Choisissez des parcelles sur la carte, puis créez votre première étude.</p>
-          <Button asChild>
-            <Link to="/map">
-              <Plus /> Nouvelle étude
-            </Link>
-          </Button>
-        </div>
+        <EmptyState
+          title="Aucune étude pour l’instant"
+          description="Trois gestes : tapez l’adresse, cliquez sur le terrain, créez l’étude."
+          action={
+            <Button size="lg" asChild>
+              <Link to="/map">
+                <Plus /> Étudier un terrain
+              </Link>
+            </Button>
+          }
+        />
       ) : (
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Études">
           {list.map((s) => (

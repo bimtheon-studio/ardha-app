@@ -137,7 +137,8 @@ describe('accueil', () => {
     fail = false;
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByText('Aucune étude pour l’instant')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Nouvelle étude' }).map((l) => l.getAttribute('href'))).toEqual(['/map', '/map', '/map']);
+    expect(screen.getAllByRole('link', { name: 'Nouvelle étude' }).map((l) => l.getAttribute('href'))).toEqual(['/map']);
+    expect(screen.getByRole('link', { name: 'Étudier un terrain' })).toHaveAttribute('href', '/map');
   });
 
   it('mettre à la corbeille, puis « Annuler » ; une erreur s’affiche', async () => {
@@ -196,16 +197,14 @@ describe('page de l’étude', () => {
     expect(await screen.findByRole('heading', { name: study().name })).toBeInTheDocument();
     expect(screen.getByText('2 Rue Pasteur 94700 Maisons-Alfort')).toBeInTheDocument();
     expect(screen.getByTestId('study-contenance')).toHaveTextContent('160 m²');
-    expect(screen.getByText('millésime 2026-09-01')).toBeInTheDocument();
+    expect(screen.getByText('à jour au 1er septembre 2026')).toBeInTheDocument();
     expect(within(screen.getByRole('list', { name: 'Parcelles de l’étude' })).getAllByRole('listitem')).toHaveLength(2);
     expect(await screen.findByTestId('study-map')).toHaveTextContent('94046000AB0000,94046000AB0001');
-    expect(screen.getByText('à venir (L3)')).toBeInTheDocument();
-    expect(screen.getByText('faite')).toBeInTheDocument();
+    expect(screen.getByText(/^Bientôt ici : urbanisme/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modifier les parcelles' })).toHaveAttribute('href', `/studies/${ID}/map`);
     // Les étapes livrées mènent à leur écran ; les autres attendent leur lot.
-    expect(screen.getByRole('link', { name: 'Risques' })).toHaveAttribute('href', `/studies/${ID}/risks`);
-    expect(screen.getByRole('link', { name: 'Parcelles' })).toHaveAttribute('href', `/studies/${ID}/map`);
-    expect(screen.queryByRole('link', { name: 'Urbanisme' })).toBeNull();
+    expect(screen.getByRole('link', { name: /Quels sont les risques/ })).toHaveAttribute('href', `/studies/${ID}/risks`);
+    expect(screen.queryByRole('link', { name: /urbanisme/i })).toBeNull();
   });
 
   it('nom provisoire et calcul en cours : signalés, et relus jusqu’à la fin du calcul', async () => {
@@ -280,7 +279,6 @@ describe('page de l’étude', () => {
     renderAt(`/studies/${ID}`);
     expect(await screen.findByText('Aucune adresse trouvée sur ces parcelles')).toBeInTheDocument();
     expect(within(screen.getByRole('list', { name: 'Parcelles de l’étude' })).getByRole('listitem')).toHaveTextContent('—');
-    expect(screen.getByText('à faire')).toBeInTheDocument();
     expect(await screen.findByTestId('study-map')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Changer d’adresse/ })).toBeNull();
   });
@@ -326,11 +324,21 @@ describe('page de l’étude', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Cette étude est dans la corbeille.');
   });
 
+  it('panne passagère : « Réessayer » relit l’étude, sans dire qu’elle est introuvable', async () => {
+    let fail = true;
+    fakeApi({ ...base, [`GET /api/studies/${ID}`]: () => (fail ? { status: 500, body: { message: 'Le serveur a rencontré une erreur.' } } : { status: 200, body: study() }) });
+    renderAt(`/studies/${ID}`);
+    expect(await screen.findByRole('heading', { name: 'La page n’a pas pu être chargée' }, { timeout: 5000 })).toBeInTheDocument();
+    fail = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByRole('heading', { name: study().name })).toBeInTheDocument();
+  });
+
   it('introuvable', async () => {
     fakeApi({ ...base, [`GET /api/studies/${ID}`]: { status: 404, body: { message: 'Étude introuvable.' } } });
     renderAt(`/studies/${ID}`);
     expect(await screen.findByRole('heading', { name: 'Étude introuvable' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Mes études' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Retour à mes études' })).toHaveAttribute('href', '/');
   });
 });
 

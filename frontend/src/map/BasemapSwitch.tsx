@@ -11,8 +11,10 @@ interface Props {
 
 export function BasemapSwitch({ basemaps, value, muted, onChange, onMutedChange }: Props) {
   return (
-    <fieldset className="space-y-2">
-      <legend className="eyebrow mb-2 text-primary">Fond de carte</legend>
+    <details className="text-sm">
+      <summary className="cursor-pointer py-2 text-primary">Changer le fond de carte</summary>
+      <fieldset className="space-y-2">
+        <legend className="sr-only">Fond de carte</legend>
       {basemaps.map((b) => (
         <label key={b.id} className="flex items-center gap-2 text-sm">
           <input type="radio" name="basemap" value={b.id} checked={value === b.id} onChange={() => onChange(b.id)} />
@@ -24,6 +26,7 @@ export function BasemapSwitch({ basemaps, value, muted, onChange, onMutedChange 
         Estomper le fond
       </label>
       <p className="pl-6 text-xs text-muted-foreground">Seule la sélection reste en évidence.</p>
-    </fieldset>
+      </fieldset>
+    </details>
   );
 }

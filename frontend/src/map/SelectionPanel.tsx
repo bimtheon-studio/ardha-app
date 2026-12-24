@@ -67,18 +67,18 @@ export function SelectionPanel({ selection, summary, pending, unknown, refusal, 
             ))}
           </ul>
           <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">Contenance cadastrale</dt>
+            <dt className="text-muted-foreground">Surface au cadastre</dt>
             <dd className="font-medium tabular-nums" data-testid="total-contenance">
               {formatArea(summary.contenance)}
             </dd>
-            <dt className="text-muted-foreground">Surface calculée</dt>
+            <dt className="text-muted-foreground">Surface mesurée sur la carte</dt>
             <dd className="tabular-nums" data-testid="total-area">
               {formatArea(summary.area)}
             </dd>
           </dl>
           <ElevationSummary ids={selection.map((p) => p.id)} />
           {summary.withoutContenance > 0 && (
-            <p className="text-xs text-muted-foreground">{summary.withoutContenance} parcelle(s) sans contenance cadastrale, hors du total.</p>
+            <p className="text-xs text-muted-foreground">{summary.withoutContenance} parcelle(s) sans surface au cadastre, hors du total.</p>
           )}
           {summary.pieces > 1 && (
             <p role="status" className="flex items-start gap-2 text-sm text-destructive">

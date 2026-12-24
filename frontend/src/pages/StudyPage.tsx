@@ -3,22 +3,27 @@
 // dupliquer, mettre à la corbeille. Une seule colonne sur mobile.
 import type { Study } from '@contracts';
 import { formatArea } from '@domain';
-import { ArrowLeft, Check, Circle, Copy, LoaderCircle, MapPinned, Pencil, Trash2, Undo2 } from 'lucide-react';
+import { ArrowRight, Check, Copy, Euro, LoaderCircle, MapPinned, Pencil, ShieldAlert, Trash2, Undo2 } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
+import { PageError } from '@/components/PageError';
 import { Loading } from '@/components/Loading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/dates';
 import { useMapLayers } from '@/map/api';
+import { vintage } from '@/map/CommuneStatus';
 import type { TrashedState } from '@/pages/Home';
 import { useDuplicateStudy, useRestoreStudy, useStudy, useTrashStudy, useUpdateStudy } from '@/studies/api';
 
 const StudyMap = lazy(() => import('@/map/leaflet/StudyMap'));
 
-/** Écran de chaque étape livrée, sous `/studies/:id/`. */
-const STEP_LINKS: Partial<Record<Study['steps'][number]['key'], string>> = { parcels: 'map', risks: 'risks', land: 'market' };
+/** Les analyses livrées, présentées par la question à laquelle elles répondent. */
+const QUESTIONS = [
+  { key: 'risks', path: 'risks', icon: ShieldAlert, title: 'Quels sont les risques ?', text: 'Inondation, sol argileux, pollution, bornes incendie.' },
+  { key: 'land', path: 'market', icon: Euro, title: 'Combien ça vaut autour ?', text: 'Les ventes réelles de maisons, d’appartements et de terrains voisins.' },
+] as const;
 
 function Rename({ study, onDone }: { study: Study; onDone: () => void }) {
   const update = useUpdateStudy(study.id);
@@ -96,31 +101,16 @@ export function StudyPage() {
   const restore = useRestoreStudy();
   const [editing, setEditing] = useState<'name' | 'address' | null>(null);
 
-  if (study.isError) {
-    return (
-      <div className="mx-auto max-w-3xl space-y-3 px-4 py-12">
-        <h1 className="text-2xl">Étude introuvable</h1>
-        <p className="text-muted-foreground">{study.error.message}</p>
-        <Button variant="outline" asChild>
-          <Link to="/">
-            <ArrowLeft /> Mes études
-          </Link>
-        </Button>
-      </div>
-    );
-  }
+  if (study.isError && !study.data) return <PageError error={study.error} onRetry={() => void study.refetch()} />;
   if (!study.data) return <Loading />;
   const s = study.data;
   const inTrash = s.deletedAt !== null;
   const actionError = duplicate.error ?? trash.error ?? restore.error;
-  const version = [...new Set(s.parcels.map((p) => p.version))].join(', ');
+  const versions = [...new Set(s.parcels.map((p) => p.version))].map(vintage).join(', ');
+  const upcoming = s.steps.filter((step) => step.state === 'upcoming').map((step) => step.label.toLowerCase());
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-6">
-      <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Mes études
-      </Link>
-
       {inTrash && (
         <div role="status" className="flex flex-wrap items-center gap-3 border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm">
           <p className="flex-1">Cette étude est dans la corbeille ; elle sera effacée le {formatDate(s.purgeAt!)}.</p>
@@ -133,7 +123,7 @@ export function StudyPage() {
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <section className="min-w-0 space-y-5" aria-labelledby="study-title">
           <div className="space-y-2">
-            <p className="eyebrow text-primary">Étude</p>
+            <p className="eyebrow text-primary">Mon terrain</p>
             {editing === 'name' ? (
               <Rename study={s} onDone={() => setEditing(null)} />
             ) : (
@@ -151,6 +141,28 @@ export function StudyPage() {
             {s.nameIsProvisional && <p className="text-xs text-muted-foreground">Nom provisoire : il sera proposé d’après l’adresse.</p>}
           </div>
 
+          {!inTrash && (
+            <ul className="space-y-2" aria-label="Que voulez-vous savoir ?">
+              {QUESTIONS.map(({ key, path, icon: Icon, title, text }) => {
+                const done = s.steps.find((step) => step.key === key)?.state === 'done';
+                return (
+                  <li key={key}>
+                    <Link to={`/studies/${s.id}/${path}`} className="flex items-center gap-3 border-2 border-primary bg-card p-4 hover:bg-primary hover:text-primary-foreground [&:hover_*]:text-primary-foreground">
+                      <Icon className="size-6 shrink-0 text-primary" aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-lg font-bold">{title}</span>
+                        <span className="block text-sm text-muted-foreground">{text}</span>
+                      </span>
+                      {done && <Check className="size-5 shrink-0 text-success" aria-label="déjà calculé" />}
+                      <ArrowRight className="size-5 shrink-0 text-primary" aria-hidden />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {upcoming.length > 0 && <p className="text-sm text-muted-foreground">Bientôt ici : {upcoming.join(', ')}.</p>}
+
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted-foreground">Adresse</dt>
             <dd className="space-y-1">
@@ -160,7 +172,7 @@ export function StudyPage() {
                 <>
                   <AddressValue study={s} />
                   {!inTrash && s.addresses.length > 1 && (
-                    <button type="button" className="block text-primary underline-offset-2 hover:underline" onClick={() => setEditing('address')}>
+                    <button type="button" className="block text-left text-primary underline-offset-2 hover:underline" onClick={() => setEditing('address')}>
                       Changer d’adresse ({s.addresses.length} trouvées)
                     </button>
                   )}
@@ -171,14 +183,14 @@ export function StudyPage() {
             <dd>
               {s.communeName ?? s.communeCode} <span className="text-muted-foreground">({s.communeCode})</span>
             </dd>
-            <dt className="text-muted-foreground">Contenance</dt>
+            <dt className="text-muted-foreground">Surface au cadastre</dt>
             <dd className="tabular-nums" data-testid="study-contenance">
               {formatArea(s.contenance)}
             </dd>
-            <dt className="text-muted-foreground">Surface calculée</dt>
+            <dt className="text-muted-foreground">Surface mesurée sur la carte</dt>
             <dd className="tabular-nums">{formatArea(s.area)}</dd>
             <dt className="text-muted-foreground">Cadastre</dt>
-            <dd>millésime {version}</dd>
+            <dd>à jour au {versions}</dd>
           </dl>
 
           <div className="space-y-2">
@@ -187,7 +199,9 @@ export function StudyPage() {
               {s.parcels.map((p) => (
                 <li key={p.id} className="flex items-center gap-2 px-3 py-2 text-sm">
                   <span className="font-medium">{p.label}</span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{p.id}</span>
+                  <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground" title="Référence cadastrale">
+                    {p.id}
+                  </span>
                   <span className="tabular-nums">{p.contenance === null ? '—' : formatArea(p.contenance)}</span>
                 </li>
               ))}
@@ -232,26 +246,6 @@ export function StudyPage() {
             )}
           </div>
 
-          <section className="space-y-2" aria-labelledby="steps-title">
-            <h2 id="steps-title" className="eyebrow text-primary">
-              Étapes
-            </h2>
-            <ol className="divide-y border">
-              {s.steps.map((step) => (
-                <li key={step.key} className="flex items-center gap-3 px-3 py-2 text-sm">
-                  {step.state === 'done' ? <Check className="size-4 text-primary" aria-hidden /> : <Circle className="size-4 text-muted-foreground" aria-hidden />}
-                  {STEP_LINKS[step.key] && step.state !== 'upcoming' ? (
-                    <Link to={`/studies/${s.id}/${STEP_LINKS[step.key]}`} className="flex-1 text-primary hover:underline">
-                      {step.label}
-                    </Link>
-                  ) : (
-                    <span className={step.state === 'upcoming' ? 'flex-1 text-muted-foreground' : 'flex-1'}>{step.label}</span>
-                  )}
-                  <span className="text-xs text-muted-foreground">{step.state === 'done' ? 'faite' : step.state === 'todo' ? 'à faire' : `à venir (${step.lot})`}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
           {(s.addressPending || s.thumbnailPending) && (
             <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
               <LoaderCircle className="size-3 animate-spin" /> Calcul de l’adresse et de la vignette…

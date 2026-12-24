@@ -248,7 +248,7 @@ export function riskSurcharges(input: Pick<AxesInput, 'floodHazard' | 'radon' | 
       label: 'Adaptation à l’inondation (fondations, plancher surélevé)',
       perM2: 150,
       basis: `Parcelle en zone inondable (TRI), aléa ${flood}`,
-      source: 'Forfait repris de l’ancien outil, sans source vérifiable : à confirmer',
+      source: 'Forfait sans source vérifiable : à confirmer avec une entreprise',
       sourced: false,
     });
   }

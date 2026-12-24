@@ -176,8 +176,18 @@ export function MapPage() {
         ) : (
           <div className="space-y-1">
             <p className="eyebrow text-primary">Nouvelle étude</p>
-            <h1 className="text-xl">Choisir des parcelles</h1>
+            <h1 className="text-xl">Choisir le terrain</h1>
           </div>
+        )}
+        {!studyId && sel.selection.length === 0 && (
+          <ol className="space-y-2 text-sm">
+            {['Tapez l’adresse du terrain.', 'Cliquez dessus sur la carte (une ou plusieurs parcelles qui se touchent).', 'Créez l’étude.'].map((step, i) => (
+              <li key={step} className="flex gap-3">
+                <span className="flex size-6 shrink-0 items-center justify-center bg-primary text-xs font-bold text-primary-foreground">{i + 1}</span>
+                {step}
+              </li>
+            ))}
+          </ol>
         )}
         <AddressSearch onChoose={chooseAddress} />
         <CommuneStatus
