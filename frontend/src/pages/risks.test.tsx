@@ -147,7 +147,7 @@ const LAYERS = {
   defaultBasemap: 'absent',
   parcelsMinZoom: 16,
   riskLayers: [
-    { id: 'ppr-flood', label: 'Zonage des PPR inondation', url: 'https://wms', layers: 'PPRN_ZONE_INOND', legendUrl: 'https://wms/legend-ppr', attribution: 'G' },
+    { id: 'ppr-flood', label: 'Zones inondables (plan de prévention)', url: 'https://wms', layers: 'PPRN_ZONE_INOND', legendUrl: 'https://wms/legend-ppr', attribution: 'G' },
     { id: 'clay', label: 'Retrait-gonflement des argiles', url: 'https://wms', layers: 'ALEARG_REALISE', legendUrl: 'https://wms/legend-clay', attribution: 'G' },
   ],
   defaultRiskLayer: 'ppr-flood',
@@ -204,7 +204,7 @@ describe('page des risques', () => {
     expect(parcels).toHaveTextContent('moyen (centennal) : plus de 2 m');
     expect(parcels).toHaveTextContent('extrême : 0,5 à 1 m (submersion marine)');
     expect(parcels).toHaveTextContent('cote de crue indicative : au moins 34,31 m au-dessus de la mer');
-    expect(parcels).toHaveTextContent('Indisponible (source muette) : à vérifier');
+    expect(parcels).toHaveTextContent('Pas de réponse du service officiel : à vérifier');
     expect(parcels).toHaveTextContent('hors zone');
     expect(parcels).toHaveTextContent('aucune');
 
@@ -264,16 +264,16 @@ describe('page des risques', () => {
   it('une couche à la fois, PPR inondation d’abord, avec sa légende ; choix retenu dans le navigateur', async () => {
     api({ [`GET /api/studies/${ID}/risks`]: { status: 200, body: ready } });
     renderAt(`/studies/${ID}/risks`);
-    expect(await screen.findByRole('radio', { name: 'Zonage des PPR inondation' })).toBeChecked();
+    expect(await screen.findByRole('radio', { name: 'Zones inondables (plan de prévention)' })).toBeChecked();
     expect(await screen.findByTestId('risk-map')).toHaveTextContent('ppr-flood');
     const legend = screen.getByRole('region', { name: 'Légende' });
-    expect(within(legend).getByRole('img', { name: 'Légende : Zonage des PPR inondation' })).toHaveAttribute('src', 'https://wms/legend-ppr');
+    expect(within(legend).getByRole('img', { name: 'Légende : Zones inondables (plan de prévention)' })).toHaveAttribute('src', 'https://wms/legend-ppr');
     expect(legend).toHaveTextContent('Parcelles de l’étude');
     expect(legend).toHaveTextContent('Alentours, à moins de 500 m');
     expect(legend).toHaveTextContent('Borne incendie');
 
     await userEvent.click(screen.getByRole('radio', { name: 'Retrait-gonflement des argiles' }));
-    expect(screen.getByRole('radio', { name: 'Zonage des PPR inondation' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Zones inondables (plan de prévention)' })).not.toBeChecked();
     expect(screen.getByTestId('risk-map')).toHaveTextContent('clay');
     expect(within(legend).getByRole('img', { name: 'Légende : Retrait-gonflement des argiles' })).toBeInTheDocument();
     expect(localStorage.getItem('ardha.risks.layer')).toBe('clay');
@@ -301,8 +301,8 @@ describe('page des risques', () => {
       throw new Error('bloqué');
     };
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, clear: () => undefined });
-    await userEvent.click(screen.getByRole('radio', { name: 'Zonage des PPR inondation' }));
-    expect(screen.getByRole('radio', { name: 'Zonage des PPR inondation' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Zones inondables (plan de prévention)' }));
+    expect(screen.getByRole('radio', { name: 'Zones inondables (plan de prévention)' })).toBeChecked();
   });
 
   it('périmée : bandeau et « Recalculer » ; recalcul forcé ; échec affiché', async () => {
@@ -374,7 +374,7 @@ describe('page des risques', () => {
     expect(nearby).toHaveTextContent('Aucune connue.');
     expect(screen.getByRole('region', { name: 'Ce que ça peut coûter en plus' })).toHaveTextContent('Aucun surcoût de construction lié aux risques connus.');
     // Préférence qui ne désigne plus aucune couche : la couche par défaut.
-    expect(screen.getByRole('radio', { name: 'Zonage des PPR inondation' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Zones inondables (plan de prévention)' })).toBeChecked();
   });
 
   it('cavités indisponibles : pas de point sur la carte', async () => {

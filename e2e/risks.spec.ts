@@ -24,15 +24,15 @@ test('l’étape Risques de Maisons-Alfort AY96 + AY97 : synthèse, PPRI, hauteu
   await expect(page.getByRole('region', { name: 'Parcelle par parcelle' })).toContainText('cote de crue indicative : au moins 34,31 m au-dessus de la mer');
   await expect(page.getByRole('link', { name: 'PPRI Marne et Seine' })).toHaveAttribute('href', /94DDT20090002$/);
   await expect(page.getByRole('region', { name: 'Autour du terrain' })).toContainText('7, la plus proche à 111 m');
-  await expect(page.getByText('Indisponible (source muette)')).toHaveCount(0);
+  await expect(page.getByText('Pas de réponse du service officiel')).toHaveCount(0);
 
   // Une couche à la fois, PPR inondation d'abord, avec sa légende ; carte cadrée sur les alentours à
   // 500 m (zoom 15), où les hauteurs d'eau du TRI sont servies.
-  await expect(page.getByRole('radio', { name: 'Zonage des PPR inondation' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Zones inondables (plan de prévention)' })).toBeChecked();
   await expect.poll(() => tiles.some((t) => t.includes('PPRN_ZONE_INOND'))).toBe(true);
   const zooms = () => page.locator('.leaflet-tile-pane img').evaluateAll((imgs: HTMLImageElement[]) => [...new Set(imgs.map((i) => i.src).filter((u) => u.includes('openstreetmap')).map((u) => u.split('/')[3]))]);
   await expect.poll(zooms).toEqual(['15']);
-  await expect(page.getByRole('img', { name: 'Légende : Zonage des PPR inondation' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Légende : Zones inondables (plan de prévention)' })).toBeVisible();
   await page.getByRole('radio', { name: 'Hauteurs d’eau, crue moyenne (TRI)' }).check();
   await expect.poll(() => tiles.some((t) => t.includes('ISO_HT_01_02MOY') && t.includes('GetMap'))).toBe(true);
   await expect(page.getByRole('img', { name: 'Légende : Hauteurs d’eau, crue moyenne (TRI)' })).toBeVisible();

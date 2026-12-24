@@ -214,7 +214,8 @@ export function MapPage() {
               </Link>
             </Button>
           ) : (
-            <div className="space-y-2">
+            // Sur téléphone, le bouton reste en vue au bas du panneau.
+            <div className="space-y-2 max-md:sticky max-md:-bottom-4 max-md:bg-card max-md:py-2">
               <Button
                 type="button"
                 className="w-full"

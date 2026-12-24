@@ -12,7 +12,7 @@ export function Value<T>({ of, children }: { of: Known<T>; children: (data: T) =
   if (of.status === 'unavailable') {
     return (
       <span className="text-muted-foreground" title={of.error}>
-        Indisponible (source muette) : à vérifier
+        Pas de réponse du service officiel : à vérifier
       </span>
     );
   }

@@ -312,7 +312,7 @@ describe('page Foncier et marché', () => {
     expect(screen.getByRole('region', { name: 'Prix au m² autour' })).toHaveTextContent('DVF ne couvre pas l’Alsace-Moselle ni Mayotte');
     expect(screen.queryByRole('region', { name: 'L’évolution des prix' })).toBeNull();
     expect(screen.getByRole('region', { name: 'Le neuf' })).toHaveTextContent('Aucune vente d’appartement en VEFA sur 12 mois.');
-    expect(screen.getAllByText('Indisponible (source muette) : à vérifier')).toHaveLength(3);
+    expect(screen.getAllByText('Pas de réponse du service officiel : à vérifier')).toHaveLength(3);
     await userEvent.click(within(alert).getByRole('button', { name: 'Recalculer' }));
     await waitFor(() => expect(calls.filter((c) => c.key === `POST /api/studies/${ID}/market`).at(-1)?.body).toEqual({ force: false }));
     expect(await screen.findByText('Préparation du calcul…')).toBeInTheDocument();

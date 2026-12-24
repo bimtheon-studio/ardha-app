@@ -24,7 +24,7 @@ test('l’étape Foncier et marché de Maisons-Alfort AY96 + AY97 : prix, neuf, 
   expect(plain(await page.getByRole('region', { name: 'Le neuf' }).textContent())).toContain('2026-T2Collectif5 739 €/m²957');
   await expect(page.getByRole('region', { name: 'Les logements autorisés' })).toContainText('Maisons-Alfort');
   await expect(page.getByRole('region', { name: 'Les indices du bâtiment' })).toContainText('Prix des appartements anciens, Val-de-Marne');
-  await expect(page.getByText('Indisponible (source muette)')).toHaveCount(0);
+  await expect(page.getByText('Pas de réponse du service officiel')).toHaveCount(0);
 
   // Les ventes, sur la carte (points et parcelles vendues) et en liste.
   const sales = page.getByRole('list', { name: 'Ventes' });
