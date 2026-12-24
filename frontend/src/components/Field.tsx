@@ -32,7 +32,7 @@ export function Field({ id, label, error, hint, ...inputProps }: Props) {
       <Label htmlFor={id}>{label}</Label>
       {secret ? (
         <div className="flex gap-2">
-          {input}
+          <div className="min-w-0 flex-1">{input}</div>
           <Button type="button" variant="outline" aria-pressed={shown} onClick={() => setShown(!shown)}>
             {shown ? 'Masquer' : 'Afficher'}
           </Button>
