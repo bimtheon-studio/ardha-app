@@ -29,17 +29,18 @@ export class ZoningAnalyses {
       await this.analyses.abandon(job.studyId, 'zoning', job.parcelsKey, 'Les parcelles ont changé avant le calcul. Relancez l’analyse.');
       return 'stale';
     }
-    if (!(await this.analyses.markRunning(job.studyId, 'zoning', job.parcelsKey, this.clock.now()))) return 'stale';
+    const run = await this.analyses.markRunning(job.studyId, 'zoning', job.parcelsKey, this.clock.now());
+    if (!run) return 'stale';
     try {
       const persist = async (steps: AnalysisStep[]) => {
         onProgress?.(steps);
-        await this.analyses.saveProgress(job.studyId, 'zoning', job.parcelsKey, steps);
+        await this.analyses.saveProgress(job.studyId, 'zoning', job.parcelsKey, steps, null, run);
       };
       const parcels = await this.studies.parcels(job.studyId);
       const result = ZoningResult.parse(await this.analyzer.analyze(parcels, persist));
-      return (await this.analyses.markReady(job.studyId, 'zoning', job.parcelsKey, result, this.clock.now())) ? 'done' : 'stale';
+      return (await this.analyses.markReady(job.studyId, 'zoning', job.parcelsKey, result, this.clock.now(), run)) ? 'done' : 'stale';
     } catch (error) {
-      if (final) await this.analyses.markFailed(job.studyId, 'zoning', job.parcelsKey, 'L’analyse d’urbanisme a échoué. Relancez-la dans un instant.');
+      if (final) await this.analyses.markFailed(job.studyId, 'zoning', job.parcelsKey, 'L’analyse d’urbanisme a échoué. Relancez-la dans un instant.', run);
       throw error;
     }
   }

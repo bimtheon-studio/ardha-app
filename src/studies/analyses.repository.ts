@@ -9,6 +9,12 @@ import { studyAnalysis, type StudyAnalysisRow } from '../db/schema.ts';
 
 export type AnalysisKind = StudyAnalysisRow['kind'];
 
+/** Exécution en cours d'une analyse : la demande qu'elle sert et son rang de tentative. */
+export type AnalysisRun = Pick<StudyAnalysisRow, 'requestedAt' | 'attempts'>;
+
+/** Écritures réservées à la dernière exécution lancée : une plus ancienne qui finit après ne l'écrase pas. */
+const sameRun = (run?: AnalysisRun) => (run ? and(eq(studyAnalysis.requestedAt, run.requestedAt), eq(studyAnalysis.attempts, run.attempts)) : undefined);
+
 @Injectable()
 export class AnalysesRepository {
   constructor(@Inject(DB) private readonly db: Db) {}
@@ -36,38 +42,38 @@ export class AnalysesRepository {
     return { row: row!, queued: true };
   }
 
-  /** Passe en cours si l'analyse attend toujours cette empreinte ; faux sinon (demande plus récente). */
-  async markRunning(studyId: string, kind: AnalysisKind, parcelsKey: string, now: Date): Promise<boolean> {
+  /** Passe en cours si l'analyse attend toujours cette empreinte ; `null` sinon (demande plus récente). */
+  async markRunning(studyId: string, kind: AnalysisKind, parcelsKey: string, now: Date): Promise<AnalysisRun | null> {
     const r = await this.db
       .update(studyAnalysis)
       .set({ status: 'running', startedAt: now, attempts: sql`${studyAnalysis.attempts} + 1`, progress: [], partial: null })
       .where(and(eq(studyAnalysis.studyId, studyId), eq(studyAnalysis.kind, kind), eq(studyAnalysis.parcelsKey, parcelsKey)))
-      .returning({ id: studyAnalysis.id });
-    return r.length > 0;
+      .returning({ requestedAt: studyAnalysis.requestedAt, attempts: studyAnalysis.attempts });
+    return r[0] ?? null;
   }
 
   /** Déroulé du calcul en cours et parties déjà connues du résultat, tant que l'analyse vaut pour cette empreinte. */
-  async saveProgress(studyId: string, kind: AnalysisKind, parcelsKey: string, progress: AnalysisStep[], partial: RisksPartial | null = null): Promise<void> {
+  async saveProgress(studyId: string, kind: AnalysisKind, parcelsKey: string, progress: AnalysisStep[], partial: RisksPartial | null = null, run?: AnalysisRun): Promise<void> {
     await this.db
       .update(studyAnalysis)
       .set({ progress, partial })
-      .where(and(eq(studyAnalysis.studyId, studyId), eq(studyAnalysis.kind, kind), eq(studyAnalysis.parcelsKey, parcelsKey), eq(studyAnalysis.status, 'running')));
+      .where(and(eq(studyAnalysis.studyId, studyId), eq(studyAnalysis.kind, kind), eq(studyAnalysis.parcelsKey, parcelsKey), eq(studyAnalysis.status, 'running'), sameRun(run)));
   }
 
-  async markReady(studyId: string, kind: AnalysisKind, parcelsKey: string, result: RisksResult | MarketResult | ZoningResult, now: Date): Promise<boolean> {
+  async markReady(studyId: string, kind: AnalysisKind, parcelsKey: string, result: RisksResult | MarketResult | ZoningResult, now: Date, run?: AnalysisRun): Promise<boolean> {
     const r = await this.db
       .update(studyAnalysis)
       .set({ status: 'ready', result, partial: null, error: null, computedAt: now })
-      .where(and(eq(studyAnalysis.studyId, studyId), eq(studyAnalysis.kind, kind), eq(studyAnalysis.parcelsKey, parcelsKey)))
+      .where(and(eq(studyAnalysis.studyId, studyId), eq(studyAnalysis.kind, kind), eq(studyAnalysis.parcelsKey, parcelsKey), sameRun(run)))
       .returning({ id: studyAnalysis.id });
     return r.length > 0;
   }
 
-  async markFailed(studyId: string, kind: AnalysisKind, parcelsKey: string, error: string): Promise<void> {
+  async markFailed(studyId: string, kind: AnalysisKind, parcelsKey: string, error: string, run?: AnalysisRun): Promise<void> {
     await this.db
       .update(studyAnalysis)
       .set({ status: 'failed', error, partial: null })
-      .where(and(eq(studyAnalysis.studyId, studyId), eq(studyAnalysis.kind, kind), eq(studyAnalysis.parcelsKey, parcelsKey)));
+      .where(and(eq(studyAnalysis.studyId, studyId), eq(studyAnalysis.kind, kind), eq(studyAnalysis.parcelsKey, parcelsKey), sameRun(run)));
   }
 
   /** Échoue une demande encore en attente pour cette empreinte ; un résultat prêt ou une demande plus récente restent. */

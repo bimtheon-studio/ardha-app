@@ -205,6 +205,33 @@ describe('analyse d’urbanisme', () => {
     expect((await analyzed(id)).status).toBe('ready');
   });
 
+  it('n’écrase pas un calcul récent avec un plus ancien qui finit après lui', async () => {
+    const id = await create();
+    const service = t.worker!.get(ZoningService);
+    await service.request({ userId: null, origin: 'cli' }, id, {}, { worker: false });
+    const job = { studyId: id, parcelsKey: await service.key(id) };
+    const runner = t.worker!.get(ZoningAnalyses);
+    const analyzer = t.worker!.get(ZoningAnalyzer);
+    const real = analyzer.analyze.bind(analyzer);
+    let release = () => {};
+    const held = new Promise<void>((res) => (release = res));
+    let started = () => {};
+    const running = new Promise<void>((res) => (started = res));
+    vi.spyOn(analyzer, 'analyze').mockImplementationOnce(async (parcels) => {
+      started();
+      await held;
+      return real(parcels);
+    });
+    const older = runner.run(job, true);
+    await running;
+    await service.request({ userId: null, origin: 'cli' }, id, { force: true }, { worker: false });
+    await expect(runner.run(job, true)).resolves.toBe('done');
+    const kept = (await get(`/api/studies/${id}/zoning`)).body as StudyZoning;
+    release();
+    await expect(older).resolves.toBe('stale');
+    expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ status: 'ready', computedAt: kept.computedAt });
+  });
+
   it('refuse sans session et pour une étude inconnue', async () => {
     const unknown = '01900000-0000-7000-8000-00000000ffff';
     expect((await http().get(`/api/studies/${unknown}/zoning`)).status).toBe(401);
