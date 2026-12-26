@@ -15,8 +15,7 @@ test('l’étape Urbanisme de Maisons-Alfort AY96 + AY97 : zone UA, règlement, 
   await page.getByRole('link', { name: 'Urbanisme' }).click();
   const zones = page.getByRole('region', { name: 'Zones' });
   await expect(zones).toContainText('Zone UA', { timeout: 20_000 });
-  await expect(zones).toContainText('200057941_reglement_20261015.pdf');
-  await expect(zones.getByRole('link', { name: 'Ouvrir le document d’urbanisme' })).toHaveAttribute('href', /geoportail-urbanisme\.gouv\.fr\/document\/1989b25c/);
+  await expect(zones.getByRole('link', { name: 'Lire le règlement officiel' })).toHaveAttribute('href', /data\.geopf\.fr\/annexes\/gpu\/documents\/DU_200057941\/.+_reglement_20261015\.pdf$/);
   await expect(page.getByRole('region', { name: 'Servitudes d’utilité publique' })).toContainText('Château du Réghat');
   await expect(page.getByText('Indisponible (source muette)')).toHaveCount(0);
 

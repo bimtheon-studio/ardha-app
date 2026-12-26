@@ -75,9 +75,10 @@ Le 26/12/2026, en CLI, sur les réponses réelles de l'API Carto (enregistrées 
 **Reste à faire** : comparer à l'œil avec le Géoportail de l'urbanisme (en maintenance ce soir-là),
 recetter l'écran sur téléphone avec le porteur du produit. L'e2e passe (AY 96 et 97).
 
-Constaté : l'API laisse souvent `urlfic` vide. La page renvoie alors au document sur le Géoportail et
-nomme le fichier du règlement (`nomfic`). Un lien direct vers le PDF demande l'API de fichiers du
-Géoportail, à vérifier avant de s'en servir.
+Constaté : l'API laisse souvent `urlfic` vide. Le PDF nommé par `nomfic` est alors servi par la
+Géoplateforme (`data.geopf.fr/annexes/gpu/documents/<partition>/<document>/<fichier>`), sans passer par
+l'API de fichiers du Géoportail. Vérifié le 26/12/2026 sur Maisons-Alfort (1 841 pages, texte lisible),
+Tours (77 pages) et Annecy (dont le `urlfic`, un site du Grand Annecy, reste préféré).
 
 ## Écarts assumés
 

@@ -276,7 +276,7 @@ describe('communes de référence, réponses enregistrées du Géoportail de l�
         label: 'UA',
         family: 'U',
         approvedAt: '12/12/2023',
-        regulationUrl: null,
+        regulationUrl: 'https://data.geopf.fr/annexes/gpu/documents/DU_200057941/1989b25c9689a63beb7b9b0f06a78b9b/200057941_reglement_20261015.pdf',
         regulationFile: '200057941_reglement_20261015.pdf',
         documentPageUrl: 'https://www.geoportail-urbanisme.gouv.fr/document/1989b25c9689a63beb7b9b0f06a78b9b',
       },

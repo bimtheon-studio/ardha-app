@@ -30,6 +30,18 @@ export const ZONING_STEPS = [
 /** Page du document sur le Géoportail de l'urbanisme. */
 export const documentUrl = (gpuDocId: string) => `https://www.geoportail-urbanisme.gouv.fr/document/${encodeURIComponent(gpuDocId)}`;
 
+/**
+ * Lien du règlement écrit : celui que publie le GPU, sinon le fichier qu'il nomme, servi par la
+ * Géoplateforme sous la partition et le document (vérifié sur Maisons-Alfort, Tours et Annecy).
+ */
+export function regulationUrl(p: Record<string, unknown>): string | null {
+  const published = text(p, 'urlfic');
+  if (published && /^https?:\/\//.test(published)) return published;
+  const parts = [text(p, 'partition'), text(p, 'gpu_doc_id'), text(p, 'nomfic')];
+  if (!parts.every((v): v is string => v !== null) || !/\.pdf$/i.test(parts[2]!)) return null;
+  return `https://data.geopf.fr/annexes/gpu/documents/${parts.map(encodeURIComponent).join('/')}`;
+}
+
 async function inGroups<T, R>(items: readonly T[], size: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = [];
   for (let i = 0; i < items.length; i += size) out.push(...(await Promise.all(items.slice(i, i + size).map(fn))));
@@ -218,7 +230,7 @@ export class ZoningAnalyzer {
       typeCode,
       documentId,
       approvedAt: formatGpuDate(text(p, 'datvalid', 'datappro')),
-      regulationUrl: /^https?:\/\//.test(text(p, 'urlfic') ?? '') ? text(p, 'urlfic') : null,
+      regulationUrl: regulationUrl(p),
       regulationFile: text(p, 'nomfic'),
       documentPageUrl: gpuDocId && documentUrl(gpuDocId),
       areaM2: 0,
