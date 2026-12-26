@@ -73,7 +73,7 @@ Le 26/12/2026, en CLI, sur les réponses réelles de l'API Carto (enregistrées 
 | Beaumont-Village ZX 47 | aucune (RNU) | sans objet | 0 | I7 |
 
 **Reste à faire** : comparer à l'œil avec le Géoportail de l'urbanisme (en maintenance ce soir-là),
-recetter l'écran au navigateur, écrire l'e2e.
+recetter l'écran sur téléphone avec le porteur du produit. L'e2e passe (AY 96 et 97).
 
 Constaté : l'API laisse souvent `urlfic` vide. La page renvoie alors au document sur le Géoportail et
 nomme le fichier du règlement (`nomfic`). Un lien direct vers le PDF demande l'API de fichiers du

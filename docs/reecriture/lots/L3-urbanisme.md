@@ -10,7 +10,7 @@
 
 1. **Les faits du Géoportail de l'urbanisme** (première tranche, codée le 26/12/2026) : zones et
    parts, règlement officiel, prescriptions, servitudes, documents, RNU.
-2. Recette sur réponses enregistrées et communes de référence ; e2e ; durées consignées.
+2. Recette sur réponses enregistrées et communes de référence, e2e (faits le 26/12/2026) ; comparaison à l'œil avec le Géoportail ; durées consignées en fin de lot.
 3. Documents : archive du GPU dépaquetée, règlement écrit par zone, gardé et versionné.
 4. Règles vérifiées et citations (attend la question 1 de F-03).
 5. OAP, couches sur la carte.
