@@ -36,6 +36,11 @@ export class StudyJobs {
   constructor(@InjectQueue(STUDIES_QUEUE) private readonly queue: Queue) {}
 
   async enqueue(job: StudyJob, names: readonly StudyJobName[] = [RESOLVE_ADDRESS_JOB, RENDER_THUMBNAIL_JOB]): Promise<void> {
+    // Un job en échec reste un jour en file sous le même identifiant : BullMQ ignorerait la relance.
+    for (const name of names) {
+      const known = await this.queue.getJob(studyJobId(name, job));
+      if (await known?.isFailed()) await known!.remove();
+    }
     await this.queue.addBulk(
       names.map((name) => ({
         name,

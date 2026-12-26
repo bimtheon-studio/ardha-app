@@ -3,6 +3,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { type AnalysisStep, ZoningResult } from '../contracts/index.ts';
+import { parcelsKey } from '../domain/index.ts';
 import { Clock } from '../shared/clock.ts';
 import { AnalysesRepository } from '../studies/analyses.repository.ts';
 import type { StudyJob } from '../studies/studies.jobs.ts';
@@ -37,6 +38,11 @@ export class ZoningAnalyses {
         await this.analyses.saveProgress(job.studyId, 'zoning', job.parcelsKey, steps, null, run);
       };
       const parcels = await this.studies.parcels(job.studyId);
+      // Une parcelle retirée entre les deux lectures : ce ne sont plus les parcelles demandées.
+      if (parcelsKey(parcels.map((p) => p.id)) !== job.parcelsKey) {
+        await this.analyses.abandon(job.studyId, 'zoning', job.parcelsKey, 'Les parcelles ont changé avant le calcul. Relancez l’analyse.');
+        return 'stale';
+      }
       const result = ZoningResult.parse(await this.analyzer.analyze(parcels, persist));
       return (await this.analyses.markReady(job.studyId, 'zoning', job.parcelsKey, result, this.clock.now(), run)) ? 'done' : 'stale';
     } catch (error) {

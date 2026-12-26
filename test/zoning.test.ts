@@ -9,6 +9,7 @@ import { CliModule } from '../src/cli/cli.module.ts';
 import type { AnalysisStep, Study, StudyZoning } from '../src/contracts/index.ts';
 import { ZoningAnalyses } from '../src/ingestion/zoning-analyses.ts';
 import { ZoningAnalyzer } from '../src/ingestion/zoning-analyzer.ts';
+import { StudiesRepository } from '../src/studies/studies.repository.ts';
 import { ZoningService } from '../src/studies/zoning.service.ts';
 import { Gpu, type GpuFeature, type GpuLayer } from '../src/sources/gpu.ts';
 import { RegulationPdf } from '../src/sources/regulation.ts';
@@ -224,6 +225,18 @@ describe('analyse d’urbanisme', () => {
     expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ status: 'failed', stale: true, error: 'Les parcelles ont changé avant le calcul. Relancez l’analyse.' });
     await post(`/api/studies/${id}/zoning`);
     expect((await analyzed(id)).status).toBe('ready');
+  });
+
+  it('abandonne si une parcelle disparaît entre la lecture de l’étude et celle des parcelles', async () => {
+    const id = await create();
+    const service = t.worker!.get(ZoningService);
+    await service.request({ userId: null, origin: 'cli' }, id, {}, { worker: false });
+    const asked = await service.key(id);
+    const studies = t.worker!.get(StudiesRepository);
+    const all = await studies.parcels(id);
+    vi.spyOn(studies, 'parcels').mockResolvedValueOnce(all.slice(1));
+    await expect(t.worker!.get(ZoningAnalyses).run({ studyId: id, parcelsKey: asked }, true)).resolves.toBe('stale');
+    expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ status: 'failed', error: 'Les parcelles ont changé avant le calcul. Relancez l’analyse.' });
   });
 
   it('n’écrase pas un calcul récent avec un plus ancien qui finit après lui', async () => {
