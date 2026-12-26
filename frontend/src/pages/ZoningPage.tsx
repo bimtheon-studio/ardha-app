@@ -42,6 +42,14 @@ function Zone({ zone, total }: { zone: ZoningZone; total: number }) {
           <Out href={zone.regulationUrl}>Lire le règlement officiel</Out>
           {zone.approvedAt && <span className="text-muted-foreground"> · approuvé le {zone.approvedAt}</span>}
         </p>
+      ) : zone.documentPageUrl ? (
+        <p className="text-sm">
+          <Out href={zone.documentPageUrl}>Ouvrir le document d’urbanisme</Out>
+          <span className="block [overflow-wrap:anywhere] text-muted-foreground">
+            {zone.regulationFile ? `Le règlement est le fichier ${zone.regulationFile}.` : 'Le règlement s’y trouve.'}
+            {zone.approvedAt && ` Approuvé le ${zone.approvedAt}.`}
+          </span>
+        </p>
       ) : (
         <p className="text-sm text-muted-foreground">Le Géoportail de l’urbanisme ne publie pas de lien vers le règlement de cette zone.</p>
       )}
@@ -57,7 +65,7 @@ function Constraints({ list, result }: { list: ZoningConstraint[]; result: Zonin
       {list.map((c) => (
         <li key={c.key} className="space-y-0.5 px-3 py-2">
           <p className="font-medium">
-            {c.code && <span className="mr-2 text-xs text-muted-foreground">{c.code}</span>}
+            {c.code && /^[A-Z]/.test(c.code) && <span className="mr-2 text-xs text-muted-foreground">{c.code}</span>}
             {c.label}
           </p>
           {c.text && <p className="text-muted-foreground">{c.text}</p>}

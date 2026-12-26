@@ -1,6 +1,6 @@
 # F-03 · Urbanisme (chaîne PLU)
 
-> Lot : L3 · Statut : première tranche `codée`, **non recettée** (arbitrages provisoires, à confirmer)
+> Lot : L3 · Statut : première tranche `codée`, **recette partielle** (arbitrages provisoires, à confirmer)
 > Ancien code : `bimtheon-studio/bimtheon-ardha` @ `e772f8c`
 
 ## Ce que voit l'utilisateur
@@ -18,7 +18,7 @@ réponse : ils sont à confirmer.
 | # | Comportement | Ancien code | Arbitrage (provisoire) | Note |
 |---|---|---|---|---|
 | 1 | Zones de chaque parcelle avec leur part de surface | `supabase/functions/urbanisme/index.ts` (échantillonnage 120×120) | simplifier | surface exacte par PostGIS ; parts sous 0,5 % ignorées (bord de numérisation) |
-| 2 | Lien vers le règlement écrit | idem, `urlfic` seul, jamais déduit de `nomfic` | garder | seuls les liens `http(s)` |
+| 2 | Lien vers le règlement écrit | idem, `urlfic` seul, jamais déduit de `nomfic` | garder | seuls les liens `http(s)` ; sinon le nom du fichier et la page du document |
 | 3 | Documents applicables et lien GPU | idem | garder | |
 | 4 | RNU | idem, `is_rnu` faux dès qu'une zone existe | simplifier | ici la commune fait foi, affichée à côté des zones |
 | 5 | Prescriptions surfaciques, linéaires, ponctuelles | `src/hooks/useGPUAPI.ts` | garder | une surface doit mordre d'au moins 1 m² |
@@ -63,10 +63,21 @@ Rien à porter tel quel. Écrits ici : `src/domain/zoning.test.ts`, `src/sources
 
 ## Recette
 
-**Non faite.** L'environnement de développement n'atteignait pas `apicarto.ign.fr` : les tests
-rejouent des objets écrits à la main, pas des réponses enregistrées. À faire avant de clore :
-enregistrer les réponses (`source:record`), vérifier les noms de champs, recetter Maisons-Alfort
-(94046), Annecy (74010), Tours (37261) et Beaumont-Village (37023, RNU), ajouter l'e2e.
+Le 26/12/2026, en CLI, sur les réponses réelles de l'API Carto (enregistrées dans `fixtures/http`) :
+
+| Parcelle | Zone | Règlement | Prescriptions | Servitudes |
+|---|---|---|---|---|
+| Maisons-Alfort AY 96 et 97 | UA (PLUi, 12/12/2023) | fichier nommé, pas de lien | 3 | AC1, PM1 |
+| Annecy AS 71 (18 rue de Morette) | Uac2 (PLUi, 18/12/2025) | lien du Grand Annecy | 4 | PM1 |
+| Tours DT 5 | US (PSMV, 06/02/2014) | fichier nommé, pas de lien | 6 | AC4, PM1 |
+| Beaumont-Village ZX 47 | aucune (RNU) | sans objet | 0 | I7 |
+
+**Reste à faire** : comparer à l'œil avec le Géoportail de l'urbanisme (en maintenance ce soir-là),
+recetter l'écran au navigateur, écrire l'e2e.
+
+Constaté : l'API laisse souvent `urlfic` vide. La page renvoie alors au document sur le Géoportail et
+nomme le fichier du règlement (`nomfic`). Un lien direct vers le PDF demande l'API de fichiers du
+Géoportail, à vérifier avant de s'en servir.
 
 ## Écarts assumés
 

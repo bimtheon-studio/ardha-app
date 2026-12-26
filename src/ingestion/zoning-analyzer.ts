@@ -150,9 +150,9 @@ export class ZoningAnalyzer {
       () =>
         this.known('Servitudes', () =>
           this.constraints(['assiette-sup-s', 'assiette-sup-l', 'assiette-sup-p'], parcels, (p) => ({
-            label: text(p, 'nomass', 'nomsuplitt', 'typeass', 'suptype') ?? 'Servitude sans libellé',
+            label: text(p, 'nomsuplitt', 'nomass', 'typeass', 'suptype') ?? 'Servitude sans libellé',
             text: text(p, 'typeass'),
-            code: text(p, 'suptype'),
+            code: text(p, 'suptype')?.toUpperCase() ?? null,
             url: text(p, 'urlfic'),
           })),
         ),
@@ -204,6 +204,7 @@ export class ZoningAnalyzer {
     const label = text(p, 'libelle') ?? 'Zone sans nom';
     const documentId = text(p, 'idurba', 'partition');
     const typeCode = text(p, 'typezone');
+    const gpuDocId = text(p, 'gpu_doc_id');
     return {
       key: `${documentId ?? ''}|${label}`,
       label,
@@ -213,6 +214,8 @@ export class ZoningAnalyzer {
       documentId,
       approvedAt: formatGpuDate(text(p, 'datvalid', 'datappro')),
       regulationUrl: /^https?:\/\//.test(text(p, 'urlfic') ?? '') ? text(p, 'urlfic') : null,
+      regulationFile: text(p, 'nomfic'),
+      documentPageUrl: gpuDocId && documentUrl(gpuDocId),
       areaM2: 0,
     };
   }

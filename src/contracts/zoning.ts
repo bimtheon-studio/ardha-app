@@ -26,6 +26,9 @@ export const ZoningZone = z.object({
   approvedAt: z.string().nullable(),
   /** Règlement écrit, quand le GPU donne son adresse ; jamais reconstruite depuis un nom de fichier. */
   regulationUrl: z.string().nullable(),
+  /** Nom du fichier du règlement écrit, et page du document qui le publie, quand il n'a pas de lien propre. */
+  regulationFile: z.string().nullable(),
+  documentPageUrl: z.string().nullable(),
   areaM2: z.number(),
 });
 export type ZoningZone = z.infer<typeof ZoningZone>;

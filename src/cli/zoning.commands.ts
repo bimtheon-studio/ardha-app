@@ -30,6 +30,7 @@ export function describeZoning(z: StudyZoning): string {
   for (const zone of r.zones) {
     lines.push(`  Zone ${zone.label}${zone.family ? ` (${ZONE_FAMILY_LABELS[zone.family].toLowerCase()})` : ''} : ${Math.round(zone.areaM2).toLocaleString('fr-FR')} m²${zone.approvedAt ? `, document du ${zone.approvedAt}` : ''}`);
     if (zone.regulationUrl) lines.push(`    règlement : ${zone.regulationUrl}`);
+    else if (zone.documentPageUrl) lines.push(`    règlement : ${zone.regulationFile ? `${zone.regulationFile}, ` : ''}sur ${zone.documentPageUrl}`);
   }
   for (const p of r.parcels) {
     const detail = p.zones.status !== 'ok' ? 'indisponible' : p.zones.data.length === 0 ? 'aucune zone publiée' : p.zones.data.map((s) => `${s.key.split('|').pop()} ${Math.round(s.share * 100)} %`).join(', ');

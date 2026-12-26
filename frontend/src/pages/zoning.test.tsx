@@ -44,7 +44,7 @@ const result: ZoningResult = {
     { id: '94046000AY0096', label: 'AY 96', communeCode: '94046', areaM2: 240, zones: ok([{ key: 'd|UA', share: 1 }]) },
     { id: '94046000AY0097', label: 'AY 97', communeCode: '94046', areaM2: 240, zones: ok([]) },
   ],
-  zones: [{ key: 'd|UA', label: 'UA', longLabel: 'Centre ancien', family: 'U', typeCode: 'U', documentId: 'd', approvedAt: '01/01/2024', regulationUrl: 'https://exemple.test/reglement.pdf', areaM2: 240 }],
+  zones: [{ key: 'd|UA', label: 'UA', longLabel: 'Centre ancien', family: 'U', typeCode: 'U', documentId: 'd', approvedAt: '01/01/2024', regulationUrl: 'https://exemple.test/reglement.pdf', regulationFile: null, documentPageUrl: null, areaM2: 240 }],
   documents: ok([{ gpuDocId: 'abc', type: 'PLU', title: 'MAISONS-ALFORT', partition: null, url: 'https://www.geoportail-urbanisme.gouv.fr/document/abc' }]),
   prescriptions: ok([{ key: 'p', label: 'Emplacement réservé', text: 'Élargissement de voie', code: '05', url: null, parcelIds: ['94046000AY0096'] }]),
   servitudes: off,
@@ -103,6 +103,11 @@ describe('page Urbanisme', () => {
     await waitFor(() => expect(calls.some((c) => c.key.startsWith('POST'))).toBe(true));
   });
 
+  const renderZone = (over: Partial<ZoningResult['zones'][number]>) => {
+    api(zoning({ result: { ...result, zones: [{ ...result.zones[0]!, regulationUrl: null, documentPageUrl: 'https://exemple.test/document', ...over }] } }));
+    return renderAt(`/studies/${ID}/urbanism`);
+  };
+
   it('dit ce qui manque : règlement non publié, zones sans réponse, rien de publié', async () => {
     const bare: ZoningResult = {
       ...result,
@@ -120,6 +125,14 @@ describe('page Urbanisme', () => {
     expect(screen.getByText('Parcelles : inconnue')).toBeTruthy();
     expect(screen.getByRole('link', { name: /xyz/ })).toBeTruthy();
     view.unmount();
+
+    const page = renderZone({ regulationFile: 'reglement.pdf' });
+    expect(await screen.findByText(/Le règlement est le fichier reglement\.pdf\. Approuvé le 01\/01\/2024/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Ouvrir le document d’urbanisme/ }).getAttribute('href')).toBe('https://exemple.test/document');
+    page.unmount();
+    const unnamed = renderZone({ regulationFile: null, approvedAt: null });
+    expect(await screen.findByText('Le règlement s’y trouve.')).toBeTruthy();
+    unnamed.unmount();
 
     api(zoning({ result: { ...result, parcels: [{ ...result.parcels[0]!, zones: off }], zones: [], documents: off } }));
     renderAt(`/studies/${ID}/urbanism`);

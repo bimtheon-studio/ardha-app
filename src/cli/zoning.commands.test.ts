@@ -20,7 +20,7 @@ const result: ZoningResult = {
     { ...parcel, label: 'AY 97', zones: ok([]) },
     { ...parcel, label: 'AY 98', zones: ok([{ key: 'd|UA', share: 0.5 }]) },
   ],
-  zones: [{ key: 'd|UA', label: 'UA', longLabel: null, family: null, typeCode: null, documentId: null, approvedAt: null, regulationUrl: null, areaM2: 50 }],
+  zones: [{ key: 'd|UA', label: 'UA', longLabel: null, family: null, typeCode: null, documentId: null, approvedAt: null, regulationUrl: null, regulationFile: 'reglement.pdf', documentPageUrl: 'https://exemple.test/document', areaM2: 50 }],
   documents: off,
   prescriptions: off,
   servitudes: ok([]),
@@ -42,6 +42,7 @@ describe('describeZoning', () => {
   it('dit ce qui est inconnu, indisponible ou périmé', () => {
     const text = describeZoning(zoning());
     expect(text).toContain('périmée (parcelles modifiées)');
+    expect(text).toContain('règlement : reglement.pdf, sur https://exemple.test/document');
     expect(text).toContain('37023 : règlement national d’urbanisme (RNU)');
     expect(text).toContain('Maisons-Alfort : RNU inconnu');
     expect(text).toContain('Annecy : document d’urbanisme local');

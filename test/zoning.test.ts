@@ -1,6 +1,6 @@
 // Intégration de l'analyse d'urbanisme (F-03) : API, worker et CLI sur des parcelles réelles du
-// cadastre. Le Géoportail de l'urbanisme est remplacé par des objets écrits à la main (zones découpées
-// autour des parcelles) : à remplacer par des réponses enregistrées.
+// cadastre. Les communes de référence rejouent les réponses enregistrées du Géoportail de l'urbanisme
+// (26/12/2026) ; les cas de panne et les géométries limites remplacent l'adaptateur.
 import { CommandTestFactory } from 'nest-commander-testing';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +17,8 @@ import { createTestApp, type TestApp } from './test-app.ts';
 
 const AY96 = '94046000AY0096';
 const AY97 = '94046000AY0097';
+const ANNECY = '74010000AS0071';
+const RNU = '37023000ZX0047';
 
 /** Un rectangle qui couvre Maisons-Alfort, ou sa moitié ouest ou est. */
 const box = (west: number, east: number) => ({
@@ -50,8 +52,8 @@ const http = () => request(t.app.getHttpServer());
 const get = (path: string) => http().get(path).set('Cookie', cookie);
 const post = (path: string, body: object = {}) => http().post(path).set('Cookie', cookie).send(body);
 
-async function create(): Promise<string> {
-  const r = await post('/api/studies', { parcelIds: [AY96, AY97] });
+async function create(parcelIds = [AY96, AY97]): Promise<string> {
+  const r = await post('/api/studies', { parcelIds });
   expect(r.status).toBe(201);
   return (r.body as Study).id;
 }
@@ -68,7 +70,7 @@ async function analyzed(id: string): Promise<StudyZoning> {
 beforeAll(async () => {
   t = await createTestApp({ worker: true });
   await t.resetReference();
-  await seedParcels(t.worker!, [AY96, AY97]);
+  await seedParcels(t.worker!, [AY96, AY97, ANNECY, RNU]);
   cookie = await signedIn(t);
 }, 60_000);
 afterAll(() => t.close());
@@ -191,5 +193,48 @@ describe('analyse d’urbanisme', () => {
     expect(done).toContain('règlement : https://exemple.test/reglement.pdf');
     expect(done).toContain('[AC1] Abords de monument historique (2 parcelle(s))');
     expect(done).toContain('Document MAISONS-ALFORT (PLU)');
+  });
+});
+
+describe('communes de référence, réponses enregistrées du Géoportail de l’urbanisme', () => {
+  async function real(parcelIds: string[]) {
+    vi.restoreAllMocks();
+    const id = await create(parcelIds);
+    await post(`/api/studies/${id}/zoning`);
+    const z = await analyzed(id);
+    expect(z.progress.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'done']);
+    return z.result!;
+  }
+
+  it('Maisons-Alfort AY96 + AY97 : zone UA du PLUi, règlement nommé, servitudes', async () => {
+    const r = await real([AY96, AY97]);
+    expect(r.zones).toMatchObject([
+      {
+        label: 'UA',
+        family: 'U',
+        approvedAt: '12/12/2023',
+        regulationUrl: null,
+        regulationFile: '200057941_reglement_20261015.pdf',
+        documentPageUrl: 'https://www.geoportail-urbanisme.gouv.fr/document/1989b25c9689a63beb7b9b0f06a78b9b',
+      },
+    ]);
+    expect(r.servitudes.status === 'ok' && r.servitudes.data.map((s) => [s.code, s.label])).toEqual([
+      ['AC1', 'Château du Réghat (ancien)'],
+      ['PM1', 'PPRi de la Seine et de la Marne dans le département du Val-de-Marne'],
+    ]);
+    expect(r.prescriptions.status === 'ok' && r.prescriptions.data).toHaveLength(3);
+    expect(r.documents).toMatchObject({ status: 'ok', data: [{ type: 'PLUi', title: 'PLUI PARIS-EST-MARNE ET BOIS' }] });
+  });
+
+  it('Annecy : zone Uac2 avec le lien du règlement', async () => {
+    const r = await real([ANNECY]);
+    expect(r.zones).toMatchObject([{ label: 'Uac2', regulationUrl: 'https://plui-hmb-approuve-ga.grandannecy.fr/' }]);
+  });
+
+  it('Beaumont-Village : règlement national d’urbanisme, aucune zone, une servitude', async () => {
+    const r = await real([RNU]);
+    expect(r.communes).toMatchObject([{ name: 'Beaumont-Village', rnu: { status: 'ok', data: true } }]);
+    expect(r.zones).toEqual([]);
+    expect(r.servitudes).toMatchObject({ status: 'ok', data: [{ code: 'I7' }] });
   });
 });
