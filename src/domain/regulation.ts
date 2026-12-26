@@ -8,11 +8,13 @@ export interface ZoneChapter {
   page: number;
 }
 
+// « ZONE UM – DESTINATION DES CONSTRUCTIONS » : en capitales et suivi d'un tiret.
+const DASHED = new RegExp(`(?:^|\\n)\\s*ZONE\\s+([0-9]?(?:AU|U|A|N)[A-Za-z0-9]{0,4})[ \\t]*[–—-]`, 'g');
 const CODE = '([0-9]?(?:AU|U|A|N)[A-Za-z0-9]{0,4})';
 // « 5.2. ZONE URBAINE DE CENTRALITÉS « UA » » : le code entre guillemets, après le mot « zone ».
 const QUOTED = new RegExp(`(?:^|\\n)\\s*(?:[\\d.]+\\s*)?(?:[Rr][ÈèEe][Gg][Ll][Ee][Mm][Ee][Nn][Tt][^\\n]{0,40}?)?(?:ZONE|Zone)S?\\b[^«.]{0,90}«\\s*${CODE}\\s*»`, 'g');
-// « CHAPITRE 1 – DISPOSITIONS APPLICABLES À LA ZONE UA », ou « ZONE UA » seul sur sa ligne.
-const PLAIN = new RegExp(`(?:^|\\n)\\s*(?:(?:CHAPITRE|Chapitre|TITRE|Titre)[^\\n]{0,20}?)?(?:(?:DISPOSITIONS|Dispositions)[^\\n]{0,40}?)?(?:ZONE|Zone)\\s+${CODE}[ \\t]*(?=\\n|$)`, 'g');
+// « 1.2 Dispositions applicables à la zone UE », ou « ZONE UA » seul sur sa ligne.
+const PLAIN = new RegExp(`(?:^|\\n)\\s*(?:[\\d.]+\\s*)?(?:(?:CHAPITRE|Chapitre|TITRE|Titre)[^\\n]{0,20}?)?(?:(?:DISPOSITIONS|Dispositions)[^\\n]{0,40}?(?:ZONE|[Zz]one)|ZONE|Zone)\\s+${CODE}[ \\t]*(?=\\n|$)`, 'g');
 /** Lignes lues en tête de page : un titre de chapitre y tient, même sur plusieurs lignes. */
 const HEAD_LINES = 8;
 
@@ -25,7 +27,7 @@ export function zoneChapters(pages: readonly string[]): ZoneChapter[] {
     if (lines.some((l) => /\.{5,}/.test(l))) return;
     const head = lines.join('\n');
     // Un titre coupé en deux lignes se lit d'un trait pour la forme à guillemets.
-    const codes = new Set([...head.matchAll(PLAIN), ...head.replace(/\n(?=[^\n]*»)/g, ' ').matchAll(QUOTED)].map((m) => m[1]!));
+    const codes = new Set([...head.matchAll(PLAIN), ...head.matchAll(DASHED), ...head.replace(/\n(?=[^\n]*»)/g, ' ').matchAll(QUOTED)].map((m) => m[1]!));
     // Plusieurs zones en tête d'une même page : une table des matières.
     if (codes.size !== 1) return;
     const [code] = codes;

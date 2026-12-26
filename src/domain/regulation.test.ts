@@ -25,6 +25,17 @@ describe('chapitres du règlement', () => {
     ]);
   });
 
+  it('lit les titres numérotés ou suivis d’un tiret, relevés à Nantes', () => {
+    const running = ['2E PARTIE RÉGLEMENT DE ZONES', '1. LES ZONES URBAINES'];
+    expect(
+      zoneChapters([
+        [...running, 'CHAPITRE A', 'ZONE UM – DESTINATION DES CONSTRUCTIONS'].join('\n'),
+        [...running, '1.2 Dispositions applicables à la zone UE', 'La zone UE est dédiée'].join('\n'),
+        'La zone US – comme la zone UM – admet les équipements.',
+      ]),
+    ).toEqual([{ code: 'UM', page: 1 }, { code: 'UE', page: 2 }]);
+  });
+
   it('rattache un secteur à son chapitre, sans confondre deux zones', () => {
     const chapters = [{ code: 'U', page: 1 }, { code: 'UA', page: 2 }, { code: 'UP', page: 3 }, { code: 'N', page: 4 }];
     expect(chapterFor('UA', chapters)?.page).toBe(2);
