@@ -126,6 +126,15 @@ describe('analyse d’urbanisme', () => {
     expect(failed.status).toBe('ready');
     expect(failed.result!.zones[0]!.regulationChapter).toBeUndefined();
     expect(failed.progress[5]).toMatchObject({ state: 'unavailable', detail: 'Le règlement écrit n’a pas pu être lu' });
+
+    // Deux règlements, un seul lisible : la zone trouvée reste, et la panne de l'autre se voit.
+    vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) => (layer === 'zone-urba' ? [feature(published), feature({ ...published, libelle: 'UB', nomfic: 'autre.pdf' })] : []));
+    pages.mockImplementation(async (file) => {
+      if (file.endsWith('autre.pdf')) throw new Error('HTTP 503');
+      return ['ZONE UA'];
+    });
+    await post(`/api/studies/${id}/zoning`, { force: true });
+    expect((await analyzed(id)).progress[5]).toMatchObject({ state: 'partial', detail: '1 zone(s) sur 2 repérée(s) dans le règlement ; 1 règlement(s) non lu(s)' });
   });
 
   it('dit « indisponible » quand le GPU ne répond pas, sans conclure à l’absence de règle', async () => {

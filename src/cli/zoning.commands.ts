@@ -23,7 +23,8 @@ function constraints(title: string, k: Known<ZoningConstraint[]>): string[] {
 export function describeZoning(z: StudyZoning): string {
   const lines = [`Urbanisme : ${STATUS[z.status]}${z.stale ? ', périmée (parcelles modifiées)' : ''}${z.computedAt ? `, calculée le ${frenchDate(z.computedAt)}` : ''}`];
   if (z.error) lines.push(`  erreur : ${z.error}`);
-  if (z.progress.length > 0 && z.status !== 'ready') lines.push('  Déroulé :', ...z.progress.map(describeStep));
+  // Une analyse finie dont une étape a manqué le dit encore.
+  if (z.progress.some((s) => z.status !== 'ready' || s.state === 'unavailable' || s.state === 'partial')) lines.push('  Déroulé :', ...z.progress.map(describeStep));
   const r = z.result;
   if (!r) return lines.join('\n');
   for (const c of r.communes) lines.push(`  ${c.name ?? c.code} : ${c.rnu.status !== 'ok' ? 'RNU inconnu' : c.rnu.data ? 'règlement national d’urbanisme (RNU)' : 'document d’urbanisme local'}`);

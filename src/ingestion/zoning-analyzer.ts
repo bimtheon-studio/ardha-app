@@ -74,7 +74,7 @@ export class ZoningAnalyzer {
   ) {}
 
   /** Renseigne la page du chapitre de chaque zone ; un règlement n'est lu qu'une fois. */
-  private async locate(zones: readonly ZoningZone[], files: ReadonlyMap<string, string>): Promise<Known<number>> {
+  private async locate(zones: readonly ZoningZone[], files: ReadonlyMap<string, string>): Promise<{ located: number; unread: number }> {
     const read = new Map<string, Known<ZoneChapter[]>>();
     let located = 0;
     for (const zone of zones) {
@@ -87,8 +87,7 @@ export class ZoningAnalyzer {
       zone.regulationChapter = chapter && { url, page: chapter.page };
       if (chapter) located += 1;
     }
-    const failed = [...read.values()].find((c) => c.status !== 'ok');
-    return failed && located === 0 ? failed : { status: 'ok', data: located };
+    return { located, unread: [...read.values()].filter((c) => c.status !== 'ok').length };
   }
 
   private async known<T>(what: string, fn: () => Promise<T>): Promise<Known<T>> {
@@ -249,10 +248,11 @@ export class ZoningAnalyzer {
     await progress.run(
       'chapters',
       () => this.locate(zones, files),
-      (r) =>
-        r.status === 'ok'
-          ? { state: 'done', detail: `${r.data} zone(s) sur ${zones.length} repérée(s) dans le règlement` }
-          : { state: 'unavailable', detail: 'Le règlement écrit n’a pas pu être lu' },
+      ({ located, unread }) => {
+        if (unread > 0 && located === 0) return { state: 'unavailable', detail: 'Le règlement écrit n’a pas pu être lu' };
+        const detail = `${located} zone(s) sur ${zones.length} repérée(s) dans le règlement`;
+        return unread > 0 ? { state: 'partial', detail: `${detail} ; ${unread} règlement(s) non lu(s)` } : { state: 'done', detail };
+      },
     );
 
     return { version: ZONING_VERSION, communes, parcels: perParcel, zones, documents, prescriptions, servitudes };

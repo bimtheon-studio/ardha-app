@@ -238,6 +238,15 @@ export function ZoningPage() {
         </div>
       )}
       {busy && <LiveProgress steps={z.progress} />}
+      {/* L'analyse est finie, mais une partie a manqué : sans ce mot, l'absence passerait pour une réponse. */}
+      {z.status === 'ready' &&
+        z.progress
+          .filter((s) => s.state === 'unavailable' || s.state === 'partial')
+          .map((s) => (
+            <p key={s.key} className="text-sm text-orange-900" data-incomplete={s.key}>
+              {s.label} : {s.detail}
+            </p>
+          ))}
       {(z.status === 'failed' || request.error) && (
         <p role="alert" className="text-sm text-destructive">
           {request.error?.message ?? z.error}

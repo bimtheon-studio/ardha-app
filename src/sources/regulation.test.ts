@@ -22,6 +22,7 @@ describe('règlement écrit', () => {
 
   it('dit pourquoi un règlement ne se lit pas', async () => {
     await expect(read(404, Buffer.from(''))).rejects.toMatchObject({ kind: 'unavailable' });
+    await expect(read(200, Buffer.alloc(41 * 1024 * 1024))).rejects.toThrow('trop volumineux');
     await expect(read(200, Buffer.from('<html>maintenance</html>'))).rejects.toMatchObject({ kind: 'invalid', source: 'data.geopf.fr' });
   });
 });

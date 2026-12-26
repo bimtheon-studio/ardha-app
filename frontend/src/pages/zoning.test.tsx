@@ -85,6 +85,13 @@ describe('page Urbanisme', () => {
     expect(screen.getByText(/certificat d’urbanisme/)).toBeTruthy();
   });
 
+  it('dit qu’une étape a manqué une fois l’analyse finie', async () => {
+    const step = { key: 'chapters', label: 'Chapitre du règlement pour chaque zone', state: 'unavailable' as const, detail: 'Le règlement écrit n’a pas pu être lu', startedAt: null, finishedAt: null };
+    api(zoning({ progress: [step] }));
+    renderAt(`/studies/${ID}/urbanism`);
+    expect(await screen.findByText(/Le règlement écrit n’a pas pu être lu/)).toBeTruthy();
+  });
+
   it('lance l’analyse à la première ouverture', async () => {
     const calls = api(zoning({ status: 'none', result: null, computedAt: null }), zoning());
     renderAt(`/studies/${ID}/urbanism`);
