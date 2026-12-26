@@ -36,6 +36,17 @@ describe('chapitres du règlement', () => {
     ).toEqual([{ code: 'UM', page: 1 }, { code: 'UE', page: 2 }]);
   });
 
+  it('lit un titre courant « – Zone UA » (Amboise) et la définition d’une zone (Est Ensemble)', () => {
+    const running = ['Règlement écrit 30', 'Plan Local d’Urbanisme intercommunal (PLUi)'];
+    expect(
+      zoneChapters([
+        [...running, 'Communauté de Communes du Val d’Amboise (37) - Zone UA', '1. LA ZONE UA'].join('\n'),
+        [...running, 'Communauté de Communes du Val d’Amboise (37) - Zone UA'].join('\n'),
+        ['161', 'Définition de la zone : la zone UM correspond aux secteurs mixtes'].join('\n'),
+      ]),
+    ).toEqual([{ code: 'UA', page: 1 }, { code: 'UM', page: 3 }]);
+  });
+
   it('rattache un secteur à son chapitre, sans confondre deux zones', () => {
     const chapters = [{ code: 'U', page: 1 }, { code: 'UA', page: 2 }, { code: 'UP', page: 3 }, { code: 'N', page: 4 }];
     expect(chapterFor('UA', chapters)?.page).toBe(2);
