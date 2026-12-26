@@ -20,7 +20,7 @@ const result: ZoningResult = {
     { ...parcel, label: 'AY 97', zones: ok([]) },
     { ...parcel, label: 'AY 98', zones: ok([{ key: 'd|UA', share: 0.5 }]) },
   ],
-  zones: [{ key: 'd|UA', label: 'UA', longLabel: null, family: null, typeCode: null, documentId: null, approvedAt: null, regulationUrl: null, regulationFile: 'reglement.pdf', documentPageUrl: 'https://exemple.test/document', areaM2: 50 }],
+  zones: [{ key: 'd|UA', label: 'UA', longLabel: null, family: null, typeCode: null, documentId: null, approvedAt: null, regulationUrl: null, regulationFile: 'reglement.pdf', documentPageUrl: 'https://exemple.test/document', areaM2: 50, regulationChapter: { url: 'https://exemple.test/reglement.pdf', page: 41 } }],
   documents: off,
   prescriptions: off,
   servitudes: ok([]),

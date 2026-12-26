@@ -11,6 +11,7 @@ import { ZoningAnalyses } from '../src/ingestion/zoning-analyses.ts';
 import { ZoningAnalyzer } from '../src/ingestion/zoning-analyzer.ts';
 import { ZoningService } from '../src/studies/zoning.service.ts';
 import { Gpu, type GpuFeature, type GpuLayer } from '../src/sources/gpu.ts';
+import { RegulationPdf } from '../src/sources/regulation.ts';
 import { seedParcels } from './reference.ts';
 import { signedIn } from './session.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
@@ -89,7 +90,7 @@ describe('analyse d’urbanisme', () => {
     expect((await post(`/api/studies/${id}/zoning`)).status).toBe(202);
     const z = await analyzed(id);
     expect(z).toMatchObject({ status: 'ready', stale: false, error: null });
-    expect(z.progress.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'done']);
+    expect(z.progress.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'done', 'done']);
     const r = z.result!;
     expect(r.zones).toHaveLength(1);
     expect(r.zones[0]).toMatchObject({ label: 'UA', family: 'U', approvedAt: '01/01/2024', regulationUrl: 'https://exemple.test/reglement.pdf' });
@@ -106,6 +107,26 @@ describe('analyse d’urbanisme', () => {
     expect(study.steps.find((s) => s.key === 'urbanism')).toMatchObject({ state: 'done' });
   });
 
+  it('repère la page du chapitre de la zone dans le règlement, ou dit qu’il n’a pas pu être lu', async () => {
+    const published = { libelle: 'UAa', partition: 'DU_94046', gpu_doc_id: 'abc123', nomfic: 'reglement.pdf' };
+    vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) => (layer === 'zone-urba' ? [feature(published)] : []));
+    const url = 'https://data.geopf.fr/annexes/gpu/documents/DU_94046/abc123/reglement.pdf';
+    const pages = vi.spyOn(RegulationPdf.prototype, 'pageHeads').mockResolvedValue(['Sommaire', '5.2. ZONE URBAINE « UA »']);
+    const id = await create();
+    await post(`/api/studies/${id}/zoning`);
+    const found = await analyzed(id);
+    expect(found.result!.zones[0]!.regulationChapter).toEqual({ url, page: 2 });
+    expect(found.progress[5]).toMatchObject({ state: 'done', detail: '1 zone(s) sur 1 repérée(s) dans le règlement' });
+    expect(pages).toHaveBeenCalledExactlyOnceWith(url);
+
+    pages.mockRejectedValue(new Error('HTTP 503'));
+    await post(`/api/studies/${id}/zoning`, { force: true });
+    const failed = await analyzed(id);
+    expect(failed.status).toBe('ready');
+    expect(failed.result!.zones[0]!.regulationChapter).toBeUndefined();
+    expect(failed.progress[5]).toMatchObject({ state: 'unavailable', detail: 'Le règlement écrit n’a pas pu être lu' });
+  });
+
   it('dit « indisponible » quand le GPU ne répond pas, sans conclure à l’absence de règle', async () => {
     down = ['zone-urba', 'prescription-surf'];
     const id = await create();
@@ -116,7 +137,7 @@ describe('analyse d’urbanisme', () => {
     expect(z.result!.parcels.map((p) => p.zones.status)).toEqual(['unavailable', 'unavailable']);
     expect(z.result!.prescriptions.status).toBe('unavailable');
     expect(z.result!.servitudes.status).toBe('ok');
-    expect(z.progress.map((s) => s.state)).toEqual(['unavailable', 'unavailable', 'done', 'done', 'done']);
+    expect(z.progress.map((s) => s.state)).toEqual(['unavailable', 'unavailable', 'done', 'done', 'done', 'done']);
   });
 
   it('ne garde que ce qui mord sur la parcelle et nomme les objets sans libellé', async () => {
@@ -260,12 +281,12 @@ describe('analyse d’urbanisme', () => {
 });
 
 describe('communes de référence, réponses enregistrées du Géoportail de l’urbanisme', () => {
-  async function real(parcelIds: string[]) {
+  async function real(parcelIds: string[], chapters = 'unavailable') {
     vi.restoreAllMocks();
     const id = await create(parcelIds);
     await post(`/api/studies/${id}/zoning`);
     const z = await analyzed(id);
-    expect(z.progress.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'done']);
+    expect(z.progress.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'done', chapters]);
     return z.result!;
   }
 
@@ -295,7 +316,8 @@ describe('communes de référence, réponses enregistrées du Géoportail de l�
   });
 
   it('Beaumont-Village : règlement national d’urbanisme, aucune zone, une servitude', async () => {
-    const r = await real([RNU]);
+    // Aucune zone, donc aucun règlement à lire ; ailleurs, le PDF (plus de 20 Mo) n'est pas enregistré.
+    const r = await real([RNU], 'done');
     expect(r.communes).toMatchObject([{ name: 'Beaumont-Village', rnu: { status: 'ok', data: true } }]);
     expect(r.zones).toEqual([]);
     expect(r.servitudes).toMatchObject({ status: 'ok', data: [{ code: 'I7' }] });

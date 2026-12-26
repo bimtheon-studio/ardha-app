@@ -44,7 +44,7 @@ const result: ZoningResult = {
     { id: '94046000AY0096', label: 'AY 96', communeCode: '94046', areaM2: 240, zones: ok([{ key: 'd|UA', share: 1 }]) },
     { id: '94046000AY0097', label: 'AY 97', communeCode: '94046', areaM2: 240, zones: ok([]) },
   ],
-  zones: [{ key: 'd|UA', label: 'UA', longLabel: 'Centre ancien', family: 'U', typeCode: 'U', documentId: 'd', approvedAt: '01/01/2024', regulationUrl: 'https://exemple.test/reglement.pdf', regulationFile: null, documentPageUrl: null, areaM2: 240 }],
+  zones: [{ key: 'd|UA', label: 'UA', longLabel: 'Centre ancien', family: 'U', typeCode: 'U', documentId: 'd', approvedAt: '01/01/2024', regulationUrl: 'https://exemple.test/reglement.pdf', regulationFile: null, documentPageUrl: null, areaM2: 240, regulationChapter: { url: 'https://exemple.test/reglement.pdf', page: 41 } }],
   documents: ok([{ gpuDocId: 'abc', type: 'PLU', title: 'MAISONS-ALFORT', partition: null, url: 'https://www.geoportail-urbanisme.gouv.fr/document/abc' }]),
   prescriptions: ok([{ key: 'p', label: 'Emplacement réservé', text: 'Élargissement de voie', code: '05', url: null, parcelIds: ['94046000AY0096'] }]),
   servitudes: off,

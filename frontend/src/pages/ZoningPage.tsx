@@ -37,6 +37,11 @@ function Zone({ zone, total }: { zone: ZoningZone; total: number }) {
       </p>
       {zone.family && <p className="text-sm">{ZONE_FAMILY_LABELS[zone.family]}</p>}
       {zone.longLabel && <p className="text-sm text-muted-foreground">{zone.longLabel}</p>}
+      {zone.regulationChapter && (
+        <p className="text-sm">
+          <Out href={`${zone.regulationChapter.url}#page=${zone.regulationChapter.page}`}>{`Ouvrir le chapitre de la zone (page ${zone.regulationChapter.page})`}</Out>
+        </p>
+      )}
       {zone.regulationUrl ? (
         <p className="text-sm">
           <Out href={zone.regulationUrl}>Lire le règlement officiel</Out>

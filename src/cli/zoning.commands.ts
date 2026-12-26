@@ -29,6 +29,7 @@ export function describeZoning(z: StudyZoning): string {
   for (const c of r.communes) lines.push(`  ${c.name ?? c.code} : ${c.rnu.status !== 'ok' ? 'RNU inconnu' : c.rnu.data ? 'règlement national d’urbanisme (RNU)' : 'document d’urbanisme local'}`);
   for (const zone of r.zones) {
     lines.push(`  Zone ${zone.label}${zone.family ? ` (${ZONE_FAMILY_LABELS[zone.family].toLowerCase()})` : ''} : ${Math.round(zone.areaM2).toLocaleString('fr-FR')} m²${zone.approvedAt ? `, document du ${zone.approvedAt}` : ''}`);
+    if (zone.regulationChapter) lines.push(`    chapitre de la zone : page ${zone.regulationChapter.page} de ${zone.regulationChapter.url}`);
     if (zone.regulationUrl) lines.push(`    règlement : ${zone.regulationUrl}`);
     else if (zone.documentPageUrl) lines.push(`    règlement : ${zone.regulationFile ? `${zone.regulationFile}, ` : ''}sur ${zone.documentPageUrl}`);
   }

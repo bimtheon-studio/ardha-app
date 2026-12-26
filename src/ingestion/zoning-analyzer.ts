@@ -5,10 +5,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { type AnalysisStep, ZONING_VERSION, type ZoningConstraint, type ZoningResult, type ZoningZone } from '../contracts/index.ts';
-import { bboxOf, formatGpuDate, parcelLabel, zoneFamily, zoneShares } from '../domain/index.ts';
+import { bboxOf, chapterFor, formatGpuDate, parcelLabel, type ZoneChapter, zoneChapters, zoneFamily, zoneShares } from '../domain/index.ts';
 import { CommunesRepository } from '../geo/communes.repository.ts';
 import { OverlayRepository } from '../geo/overlay.repository.ts';
 import { Gpu, type GpuFeature, type GpuLayer, text } from '../sources/gpu.ts';
+import { RegulationPdf } from '../sources/regulation.ts';
 import type { StudyParcelRecord } from '../studies/studies.repository.ts';
 import { AnalysisProgress } from './analysis-progress.ts';
 
@@ -25,6 +26,7 @@ export const ZONING_STEPS = [
   { key: 'servitudes', label: 'Servitudes d’utilité publique' },
   { key: 'documents', label: 'Documents applicables' },
   { key: 'communes', label: 'Règlement national d’urbanisme' },
+  { key: 'chapters', label: 'Chapitre du règlement pour chaque zone' },
 ] as const;
 
 /** Page du document sur le Géoportail de l'urbanisme. */
@@ -37,6 +39,11 @@ export const documentUrl = (gpuDocId: string) => `https://www.geoportail-urbanis
 export function regulationUrl(p: Record<string, unknown>): string | null {
   const published = text(p, 'urlfic');
   if (published && /^https?:\/\//.test(published)) return published;
+  return annexUrl(p);
+}
+
+/** Le fichier du règlement tel que la Géoplateforme le sert : la seule adresse que le worker lit. */
+export function annexUrl(p: Record<string, unknown>): string | null {
   const parts = [text(p, 'partition'), text(p, 'gpu_doc_id'), text(p, 'nomfic')];
   if (!parts.every((v): v is string => v !== null) || !/\.pdf$/i.test(parts[2]!)) return null;
   return `https://data.geopf.fr/annexes/gpu/documents/${parts.map(encodeURIComponent).join('/')}`;
@@ -63,7 +70,26 @@ export class ZoningAnalyzer {
     private readonly gpu: Gpu,
     private readonly overlay: OverlayRepository,
     private readonly communes: CommunesRepository,
+    private readonly regulations: RegulationPdf,
   ) {}
+
+  /** Renseigne la page du chapitre de chaque zone ; un règlement n'est lu qu'une fois. */
+  private async locate(zones: readonly ZoningZone[], files: ReadonlyMap<string, string>): Promise<Known<number>> {
+    const read = new Map<string, Known<ZoneChapter[]>>();
+    let located = 0;
+    for (const zone of zones) {
+      const url = files.get(zone.key);
+      if (!url) continue;
+      const chapters = read.get(url) ?? (await this.known(`Règlement ${url}`, async () => zoneChapters(await this.regulations.pageHeads(url))));
+      read.set(url, chapters);
+      if (chapters.status !== 'ok') continue;
+      const chapter = chapterFor(zone.label, chapters.data);
+      zone.regulationChapter = chapter && { url, page: chapter.page };
+      if (chapter) located += 1;
+    }
+    const failed = [...read.values()].find((c) => c.status !== 'ok');
+    return failed && located === 0 ? failed : { status: 'ok', data: located };
+  }
 
   private async known<T>(what: string, fn: () => Promise<T>): Promise<Known<T>> {
     try {
@@ -114,13 +140,19 @@ export class ZoningAnalyzer {
     const unavailable = (r: Known<unknown>) => ({ state: 'unavailable' as const, detail: r.status === 'ok' ? null : 'Le Géoportail de l’urbanisme n’a pas répondu' });
 
     const zonesById = new Map<string, ZoningZone>();
+    const files = new Map<string, string>();
     const perParcel = await progress.run(
       'zones',
       () =>
         inGroups(parcels, PARCELS_AT_ONCE, async (parcel) => {
           const zones = await this.known(`Zones de ${parcel.id}`, async () => {
             const hits = await this.hits('zone-urba', parcel);
-            const described = hits.map((h) => ({ zone: this.zone(h.feature.properties), areaM2: h.areaM2 }));
+            const described = hits.map((h) => {
+              const zone = this.zone(h.feature.properties);
+              const file = annexUrl(h.feature.properties);
+              if (file) files.set(zone.key, file);
+              return { zone, areaM2: h.areaM2 };
+            });
             const shares = zoneShares(
               described.map((d) => ({ key: d.zone.key, areaM2: d.areaM2 })),
               parcel.area,
@@ -212,6 +244,15 @@ export class ZoningAnalyzer {
         const detail = rnu.length > 0 ? `Au règlement national : ${rnu.join(', ')}` : 'Commune(s) dotée(s) d’un document';
         return failed > 0 ? { state: 'partial', detail: `${detail} ; ${failed} commune(s) sans réponse` } : { state: 'done', detail };
       },
+    );
+
+    await progress.run(
+      'chapters',
+      () => this.locate(zones, files),
+      (r) =>
+        r.status === 'ok'
+          ? { state: 'done', detail: `${r.data} zone(s) sur ${zones.length} repérée(s) dans le règlement` }
+          : { state: 'unavailable', detail: 'Le règlement écrit n’a pas pu être lu' },
     );
 
     return { version: ZONING_VERSION, communes, parcels: perParcel, zones, documents, prescriptions, servitudes };

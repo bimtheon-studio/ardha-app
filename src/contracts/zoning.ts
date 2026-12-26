@@ -28,6 +28,8 @@ export const ZoningZone = z.object({
   regulationUrl: z.string().nullable(),
   /** Nom du fichier du règlement écrit, et page du document qui le publie, quand il n'a pas de lien propre. */
   regulationFile: z.string().nullable(),
+  /** Page du PDF où commence le chapitre de la zone ; absent des analyses d'avant ce repérage. */
+  regulationChapter: z.object({ url: z.string(), page: z.number().int().positive() }).nullable().optional(),
   documentPageUrl: z.string().nullable(),
   areaM2: z.number(),
 });
