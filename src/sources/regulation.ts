@@ -1,15 +1,14 @@
 // Règlement écrit d'un document d'urbanisme (PDF publié avec le document sur la Géoplateforme) : le
-// haut de chaque page, pour y repérer les chapitres de zone.
+// texte de chaque page, pour y repérer les chapitres de zone et en citer les règles.
 import { type Http, SourceError } from './http.ts';
 
-const HEAD_LINES = 12;
 /** Au-delà, la lecture prendrait trop de mémoire au worker (24 Mo en demandent déjà environ 300). */
 const MAX_BYTES = 40 * 1024 * 1024;
 
 export class RegulationPdf {
   constructor(private readonly http: Http) {}
 
-  async pageHeads(url: string): Promise<string[]> {
+  async pages(url: string): Promise<string[]> {
     const source = new URL(url).host;
     const r = await this.http.get({ url, timeoutMs: 60_000 });
     if (r.status !== 200) throw new SourceError(source, 'unavailable', `Règlement écrit : HTTP ${r.status}`);
@@ -19,15 +18,15 @@ export class RegulationPdf {
     const loading = getDocument({ data: new Uint8Array(r.body), verbosity: 0 });
     try {
       const pdf = await loading.promise;
-      const heads: string[] = [];
+      const texts: string[] = [];
       for (let n = 1; n <= pdf.numPages; n++) {
         const page = await pdf.getPage(n);
         const { items } = await page.getTextContent();
         const text = items.map((i) => ('str' in i ? i.str + (i.hasEOL ? '\n' : '') : '')).join('');
-        heads.push(text.split('\n').filter((l) => l.trim() !== '').slice(0, HEAD_LINES).join('\n'));
+        texts.push(text);
         page.cleanup();
       }
-      return heads;
+      return texts;
     } catch (error) {
       throw new SourceError(source, 'invalid', `Règlement écrit illisible : ${(error as Error).message}`);
     } finally {

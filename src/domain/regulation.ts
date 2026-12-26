@@ -25,7 +25,7 @@ const HEAD_LINES = 8;
 export function zoneChapters(pages: readonly string[]): ZoneChapter[] {
   const found = new Map<string, number>();
   pages.forEach((text, index) => {
-    const lines = text.split('\n').slice(0, HEAD_LINES);
+    const lines = text.split('\n').filter((l) => l.trim() !== '').slice(0, HEAD_LINES);
     // Un sommaire aligne des points de suite : ce n'est pas le début d'un chapitre.
     if (lines.some((l) => /\.{5,}/.test(l))) return;
     const head = lines.join('\n');

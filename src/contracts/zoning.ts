@@ -1,9 +1,10 @@
 // Contrat de l'analyse d'urbanisme d'une étude (F-03, première tranche) : la zone de chaque parcelle,
 // le document qui s'applique et le lien vers son règlement officiel, les prescriptions et servitudes.
-// Rien n'est lu dans les PDF ni déduit par un modèle de langage : ce sont les données du Géoportail de
-// l'urbanisme (GPU), citées avec leur document et leur date d'approbation.
+// Les données sont celles du Géoportail de l'urbanisme (GPU), citées avec leur document et leur date
+// d'approbation ; les règles lues dans le règlement par un modèle le sont avec leur citation.
 import { z } from 'zod';
 
+import { RULE_THEMES } from '../domain/index.ts';
 import { route } from './routes.ts';
 import { AnalysisStep, known } from './risks.ts';
 
@@ -31,6 +32,20 @@ export const ZoningZone = z.object({
   /** Page du PDF où commence le chapitre de la zone ; absent des analyses d'avant ce repérage. */
   regulationChapter: z.object({ url: z.string(), page: z.number().int().positive() }).nullable().optional(),
   documentPageUrl: z.string().nullable(),
+  /**
+   * Règles lues par un modèle de langage dans le chapitre de la zone, chacune vérifiée par sa citation ;
+   * absentes sans modèle configuré.
+   */
+  rules: z
+    .object({
+      model: z.string(),
+      url: z.string(),
+      /** Propositions écartées : citation introuvable dans le règlement. */
+      rejected: z.number().int().min(0),
+      items: z.array(z.object({ theme: z.enum(RULE_THEMES), value: z.number().nullable(), unit: z.string().nullable(), quote: z.string(), page: z.number().int().positive() })),
+    })
+    .nullable()
+    .optional(),
   areaM2: z.number(),
 });
 export type ZoningZone = z.infer<typeof ZoningZone>;

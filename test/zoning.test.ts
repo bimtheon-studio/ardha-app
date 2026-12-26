@@ -13,6 +13,7 @@ import { StudiesRepository } from '../src/studies/studies.repository.ts';
 import { ZoningService } from '../src/studies/zoning.service.ts';
 import { Gpu, type GpuFeature, type GpuLayer } from '../src/sources/gpu.ts';
 import { RegulationPdf } from '../src/sources/regulation.ts';
+import { RuleModel } from '../src/sources/rule-model.ts';
 import { seedParcels } from './reference.ts';
 import { signedIn } from './session.ts';
 import { createTestApp, type TestApp } from './test-app.ts';
@@ -108,11 +109,33 @@ describe('analyse d’urbanisme', () => {
     expect(study.steps.find((s) => s.key === 'urbanism')).toMatchObject({ state: 'done' });
   });
 
+  it('fait lire les règles par le modèle configuré et ne garde que celles citées mot pour mot', async () => {
+    const published = { libelle: 'UA', partition: 'DU_94046', gpu_doc_id: 'abc123', nomfic: 'reglement.pdf' };
+    vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) => (layer === 'zone-urba' ? [feature(published)] : []));
+    vi.spyOn(RegulationPdf.prototype, 'pages').mockResolvedValue(['ZONE UA', 'La hauteur des constructions est limitée à 12 mètres.', 'ZONE UB']);
+    vi.spyOn(RuleModel.prototype, 'name', 'get').mockReturnValue('essai');
+    const propose = vi.spyOn(RuleModel.prototype, 'propose').mockResolvedValue([
+      { theme: 'height', value: 12, unit: 'm', quote: 'La hauteur des constructions est limitée à 12 mètres.' },
+      { theme: 'footprint', value: 40, unit: '%', quote: 'L’emprise au sol est limitée à 40 % du terrain.' },
+    ]);
+    const id = await create();
+    await post(`/api/studies/${id}/zoning`);
+    const found = await analyzed(id);
+    expect(found.result!.zones[0]!.rules).toMatchObject({ model: 'essai', rejected: 1, items: [{ theme: 'height', value: 12, page: 2 }] });
+    expect(found.progress.at(-1)).toMatchObject({ key: 'rules', state: 'done', detail: '1 règle(s) citée(s), 1 proposition(s) écartée(s) faute de citation exacte' });
+
+    propose.mockRejectedValue(new Error('HTTP 503'));
+    await post(`/api/studies/${id}/zoning`, { force: true });
+    const failed = await analyzed(id);
+    expect(failed.result!.zones[0]!.rules).toBeNull();
+    expect(failed.progress.at(-1)).toMatchObject({ state: 'unavailable', detail: 'Le modèle de langage n’a pas répondu' });
+  });
+
   it('repère la page du chapitre de la zone dans le règlement, ou dit qu’il n’a pas pu être lu', async () => {
     const published = { libelle: 'UAa', partition: 'DU_94046', gpu_doc_id: 'abc123', nomfic: 'reglement.pdf' };
     vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) => (layer === 'zone-urba' ? [feature(published)] : []));
     const url = 'https://data.geopf.fr/annexes/gpu/documents/DU_94046/abc123/reglement.pdf';
-    const pages = vi.spyOn(RegulationPdf.prototype, 'pageHeads').mockResolvedValue(['Sommaire', '5.2. ZONE URBAINE « UA »']);
+    const pages = vi.spyOn(RegulationPdf.prototype, 'pages').mockResolvedValue(['Sommaire', '5.2. ZONE URBAINE « UA »']);
     const id = await create();
     await post(`/api/studies/${id}/zoning`);
     const found = await analyzed(id);

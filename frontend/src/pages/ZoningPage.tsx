@@ -2,7 +2,7 @@
 // les servitudes et les documents publiés sur le Géoportail de l'urbanisme. L'analyse se lance d'elle-même
 // à la première ouverture. Une source muette est dite « indisponible » : elle ne vaut jamais « aucune règle ».
 import type { ZoningConstraint, ZoningResult, ZoningZone } from '@contracts';
-import { ZONE_FAMILY_LABELS } from '@domain';
+import { RULE_THEME_LABELS, ZONE_FAMILY_LABELS } from '@domain';
 import { AlertTriangle, ArrowLeft, ExternalLink, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router';
@@ -25,6 +25,30 @@ function Out({ href, children }: { href: string; children: string }) {
   );
 }
 
+function Rules({ rules }: { rules: NonNullable<ZoningZone['rules']> }) {
+  return (
+    <div className="space-y-1 text-sm" data-rules>
+      <p className="font-medium">Règles lues par IA, à vérifier</p>
+      {rules.items.length === 0 ? (
+        <p className="text-muted-foreground">Aucune règle avec une citation exacte.</p>
+      ) : (
+        <ul className="divide-y border">
+          {rules.items.map((r, i) => (
+            <li key={i} className="space-y-0.5 px-2 py-1">
+              <p>
+                <span className="font-medium">{RULE_THEME_LABELS[r.theme]}</span>
+                {r.value !== null && ` : ${r.value.toLocaleString('fr-FR')} ${r.unit ?? ''}`}
+              </p>
+              <blockquote className="[overflow-wrap:anywhere] text-muted-foreground">« {r.quote} »</blockquote>
+              <Out href={`${rules.url}#page=${r.page}`}>{`Page ${r.page}`}</Out>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Zone({ zone, total }: { zone: ZoningZone; total: number }) {
   return (
     <li className="space-y-1 border p-3" data-zone={zone.label}>
@@ -42,6 +66,7 @@ function Zone({ zone, total }: { zone: ZoningZone; total: number }) {
           <Out href={`${zone.regulationChapter.url}#page=${zone.regulationChapter.page}`}>{`Ouvrir le chapitre de la zone (page ${zone.regulationChapter.page})`}</Out>
         </p>
       )}
+      {zone.rules && <Rules rules={zone.rules} />}
       {zone.regulationUrl ? (
         <p className="text-sm">
           <Out href={zone.regulationUrl}>Lire le règlement officiel</Out>

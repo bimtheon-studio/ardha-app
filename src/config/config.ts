@@ -65,6 +65,13 @@ const Schema = z.object({
     .string()
     .optional()
     .transform((v) => v || undefined),
+  /**
+   * Lecture des règles du PLU par un modèle de langage (F-03), par une API compatible OpenAI ; sans
+   * adresse ni nom de modèle, elle n'a pas lieu et rien n'est appelé. La clé ne va jamais dans git.
+   */
+  LLM_BASE_URL: z.url().optional().or(z.literal('').transform(() => undefined)),
+  LLM_MODEL: z.string().optional().transform((v) => v || undefined),
+  LLM_API_KEY: z.string().optional().transform((v) => v || undefined),
 }).refine((c) => c.FILES_DRIVER !== 's3' || (c.S3_ENDPOINT && c.S3_BUCKET && c.S3_ACCESS_KEY_ID && c.S3_SECRET_ACCESS_KEY), {
   message: 'FILES_DRIVER=s3 demande S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID et S3_SECRET_ACCESS_KEY.',
   path: ['FILES_DRIVER'],

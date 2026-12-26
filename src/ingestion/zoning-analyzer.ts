@@ -5,11 +5,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { type AnalysisStep, ZONING_VERSION, type ZoningConstraint, type ZoningResult, type ZoningZone } from '../contracts/index.ts';
-import { bboxOf, chapterFor, formatGpuDate, parcelLabel, type ZoneChapter, zoneChapters, zoneFamily, zoneShares } from '../domain/index.ts';
+import { bboxOf, chapterChunks, chapterFor, formatGpuDate, parcelLabel, type ZoneChapter, zoneChapters, verifyRules, type VerifiedRule, zoneFamily, zoneShares } from '../domain/index.ts';
 import { CommunesRepository } from '../geo/communes.repository.ts';
 import { OverlayRepository } from '../geo/overlay.repository.ts';
 import { Gpu, type GpuFeature, type GpuLayer, text } from '../sources/gpu.ts';
 import { RegulationPdf } from '../sources/regulation.ts';
+import { RuleModel } from '../sources/rule-model.ts';
 import type { StudyParcelRecord } from '../studies/studies.repository.ts';
 import { AnalysisProgress } from './analysis-progress.ts';
 
@@ -28,6 +29,8 @@ export const ZONING_STEPS = [
   { key: 'communes', label: 'Règlement national d’urbanisme' },
   { key: 'chapters', label: 'Chapitre du règlement pour chaque zone' },
 ] as const;
+
+const RULES_STEP = { key: 'rules', label: 'Règles de chaque zone, avec citation vérifiée' } as const;
 
 /** Page du document sur le Géoportail de l'urbanisme. */
 export const documentUrl = (gpuDocId: string) => `https://www.geoportail-urbanisme.gouv.fr/document/${encodeURIComponent(gpuDocId)}`;
@@ -71,23 +74,62 @@ export class ZoningAnalyzer {
     private readonly overlay: OverlayRepository,
     private readonly communes: CommunesRepository,
     private readonly regulations: RegulationPdf,
+    private readonly model: RuleModel,
   ) {}
 
   /** Renseigne la page du chapitre de chaque zone ; un règlement n'est lu qu'une fois. */
-  private async locate(zones: readonly ZoningZone[], files: ReadonlyMap<string, string>): Promise<{ located: number; unread: number }> {
-    const read = new Map<string, Known<ZoneChapter[]>>();
+  private async locate(zones: readonly ZoningZone[], files: ReadonlyMap<string, string>) {
+    const read = new Map<string, Known<{ pages: string[]; chapters: ZoneChapter[] }>>();
     let located = 0;
     for (const zone of zones) {
       const url = files.get(zone.key);
       if (!url) continue;
-      const chapters = read.get(url) ?? (await this.known(`Règlement ${url}`, async () => zoneChapters(await this.regulations.pageHeads(url))));
-      read.set(url, chapters);
-      if (chapters.status !== 'ok') continue;
-      const chapter = chapterFor(zone.label, chapters.data);
+      const file =
+        read.get(url) ??
+        (await this.known(`Règlement ${url}`, async () => {
+          const pages = await this.regulations.pages(url);
+          return { pages, chapters: zoneChapters(pages) };
+        }));
+      read.set(url, file);
+      if (file.status !== 'ok') continue;
+      const chapter = chapterFor(zone.label, file.data.chapters);
       zone.regulationChapter = chapter && { url, page: chapter.page };
       if (chapter) located += 1;
     }
-    return { located, unread: [...read.values()].filter((c) => c.status !== 'ok').length };
+    return { located, unread: [...read.values()].filter((c) => c.status !== 'ok').length, read };
+  }
+
+  /** Fait lire au modèle le chapitre de chaque zone située ; ne garde que les règles citées mot pour mot. */
+  private async readRules(zones: readonly ZoningZone[], read: Awaited<ReturnType<ZoningAnalyzer['locate']>>['read']) {
+    const done = new Map<string, ZoningZone['rules']>();
+    let failed = 0;
+    for (const zone of zones) {
+      const at = zone.regulationChapter;
+      const file = at && read.get(at.url);
+      if (!at || file?.status !== 'ok') continue;
+      const id = `${at.url}#${at.page}`;
+      if (!done.has(id)) {
+        const next = file.data.chapters.map((c) => c.page).filter((p) => p > at.page);
+        const items: VerifiedRule[] = [];
+        let rejected = 0;
+        let answered = 0;
+        for (const chunk of chapterChunks(file.data.pages, at.page, next.length ? Math.min(...next) : null)) {
+          const proposed = await this.known(`Règles ${zone.label}`, () => this.model.propose(zone.label, chunk.pages.map((p) => p.text).join('\n')));
+          if (proposed.status !== 'ok') {
+            failed += 1;
+            continue;
+          }
+          answered += 1;
+          const verified = verifyRules(proposed.data, chunk.pages);
+          items.push(...verified.rules);
+          rejected += verified.rejected;
+        }
+        done.set(id, answered ? { model: this.model.name!, url: at.url, rejected, items } : null);
+      }
+      zone.rules = done.get(id);
+    }
+    const all = [...done.values()].flatMap((r) => (r ? [r] : []));
+    return { kept: all.reduce((n, r) => n + r.items.length, 0), rejected: all.reduce((n, r) => n + r.rejected, 0), failed };
   }
 
   private async known<T>(what: string, fn: () => Promise<T>): Promise<Known<T>> {
@@ -135,7 +177,7 @@ export class ZoningAnalyzer {
 
   /** `persist` reçoit le déroulé à chaque étape (enregistré par l'appelant, vu pendant le calcul). */
   async analyze(parcels: readonly StudyParcelRecord[], persist: (steps: AnalysisStep[]) => Promise<void> = async () => {}): Promise<ZoningResult> {
-    const progress = new AnalysisProgress(ZONING_STEPS, persist, () => new Date());
+    const progress = new AnalysisProgress(this.model.name ? [...ZONING_STEPS, RULES_STEP] : ZONING_STEPS, persist, () => new Date());
     const unavailable = (r: Known<unknown>) => ({ state: 'unavailable' as const, detail: r.status === 'ok' ? null : 'Le Géoportail de l’urbanisme n’a pas répondu' });
 
     const zonesById = new Map<string, ZoningZone>();
@@ -245,7 +287,7 @@ export class ZoningAnalyzer {
       },
     );
 
-    await progress.run(
+    const { read } = await progress.run(
       'chapters',
       () => this.locate(zones, files),
       ({ located, unread }) => {
@@ -254,6 +296,18 @@ export class ZoningAnalyzer {
         return unread > 0 ? { state: 'partial', detail: `${detail} ; ${unread} règlement(s) non lu(s)` } : { state: 'done', detail };
       },
     );
+
+    if (this.model.name) {
+      await progress.run(
+        'rules',
+        () => this.readRules(zones, read),
+        ({ kept, rejected, failed }) => {
+          if (failed > 0 && kept + rejected === 0) return { state: 'unavailable', detail: 'Le modèle de langage n’a pas répondu' };
+          const detail = `${kept} règle(s) citée(s), ${rejected} proposition(s) écartée(s) faute de citation exacte`;
+          return failed > 0 ? { state: 'partial', detail: `${detail} ; une partie du règlement n’a pas été lue` } : { state: 'done', detail };
+        },
+      );
+    }
 
     return { version: ZONING_VERSION, communes, parcels: perParcel, zones, documents, prescriptions, servitudes };
   }
