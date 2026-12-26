@@ -5,7 +5,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { type AnalysisStep, ZONING_VERSION, type ZoningConstraint, type ZoningResult, type ZoningZone } from '../contracts/index.ts';
-import { bboxOf, chapterChunks, chapterFor, formatGpuDate, parcelLabel, type ZoneChapter, zoneChapters, verifyRules, type VerifiedRule, zoneFamily, zoneShares } from '../domain/index.ts';
+import { bboxOf, chapterChunks, chapterFor, MAX_CHAPTER_PAGES, formatGpuDate, parcelLabel, type ZoneChapter, zoneChapters, verifyRules, type VerifiedRule, zoneFamily, zoneShares } from '../domain/index.ts';
 import { CommunesRepository } from '../geo/communes.repository.ts';
 import { OverlayRepository } from '../geo/overlay.repository.ts';
 import { Gpu, type GpuFeature, type GpuLayer, text } from '../sources/gpu.ts';
@@ -103,17 +103,21 @@ export class ZoningAnalyzer {
   private async readRules(zones: readonly ZoningZone[], read: Awaited<ReturnType<ZoningAnalyzer['locate']>>['read']) {
     const done = new Map<string, ZoningZone['rules']>();
     let failed = 0;
+    let truncated = false;
     for (const zone of zones) {
       const at = zone.regulationChapter;
       const file = at && read.get(at.url);
       if (!at || file?.status !== 'ok') continue;
-      const id = `${at.url}#${at.page}`;
+      // Le libellé est dans la demande au modèle : deux secteurs d'un même chapitre se lisent à part.
+      const id = `${at.url}#${at.page}#${zone.label}`;
       if (!done.has(id)) {
         const next = file.data.chapters.map((c) => c.page).filter((p) => p > at.page);
         const items: VerifiedRule[] = [];
         let rejected = 0;
         let answered = 0;
-        for (const chunk of chapterChunks(file.data.pages, at.page, next.length ? Math.min(...next) : null)) {
+        const end = next.length ? Math.min(...next) : null;
+        truncated ||= (end ?? file.data.pages.length + 1) - at.page > MAX_CHAPTER_PAGES;
+        for (const chunk of chapterChunks(file.data.pages, at.page, end)) {
           const proposed = await this.known(`Règles ${zone.label}`, () => this.model.propose(zone.label, chunk.pages.map((p) => p.text).join('\n')));
           if (proposed.status !== 'ok') {
             failed += 1;
@@ -129,7 +133,7 @@ export class ZoningAnalyzer {
       zone.rules = done.get(id);
     }
     const all = [...done.values()].flatMap((r) => (r ? [r] : []));
-    return { kept: all.reduce((n, r) => n + r.items.length, 0), rejected: all.reduce((n, r) => n + r.rejected, 0), failed };
+    return { kept: all.reduce((n, r) => n + r.items.length, 0), rejected: all.reduce((n, r) => n + r.rejected, 0), failed, truncated };
   }
 
   private async known<T>(what: string, fn: () => Promise<T>): Promise<Known<T>> {
@@ -301,10 +305,10 @@ export class ZoningAnalyzer {
       await progress.run(
         'rules',
         () => this.readRules(zones, read),
-        ({ kept, rejected, failed }) => {
+        ({ kept, rejected, failed, truncated }) => {
           if (failed > 0 && kept + rejected === 0) return { state: 'unavailable', detail: 'Le modèle de langage n’a pas répondu' };
           const detail = `${kept} règle(s) citée(s), ${rejected} proposition(s) écartée(s) faute de citation exacte`;
-          return failed > 0 ? { state: 'partial', detail: `${detail} ; une partie du règlement n’a pas été lue` } : { state: 'done', detail };
+          return failed > 0 || truncated ? { state: 'partial', detail: `${detail} ; une partie du règlement n’a pas été lue` } : { state: 'done', detail };
         },
       );
     }

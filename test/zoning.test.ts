@@ -135,6 +135,15 @@ describe('analyse d’urbanisme', () => {
     expect(found.result!.zones[0]!.rules).toMatchObject({ model: 'essai', rejected: 1, items: [{ theme: 'height', value: 12, page: 2 }] });
     expect(found.progress.at(-1)).toMatchObject({ key: 'rules', state: 'done', detail: '1 règle(s) citée(s), 1 proposition(s) écartée(s) faute de citation exacte' });
 
+    // Deux secteurs d'un même chapitre : chacun sa lecture. Un chapitre trop long est dit partiel.
+    propose.mockClear();
+    vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) => (layer === 'zone-urba' ? [feature({ ...published, libelle: 'UAa' }), feature({ ...published, libelle: 'UAb' })] : []));
+    vi.spyOn(RegulationPdf.prototype, 'pages').mockResolvedValue(['ZONE UA', ...Array.from({ length: 30 }, () => 'La hauteur des constructions est limitée à 12 mètres.')]);
+    await post(`/api/studies/${id}/zoning`, { force: true });
+    const long = await analyzed(id);
+    expect(new Set(propose.mock.calls.map((c) => c[0]))).toEqual(new Set(['UAa', 'UAb']));
+    expect(long.progress.at(-1)).toMatchObject({ state: 'partial' });
+
     propose.mockRejectedValue(new Error('HTTP 503'));
     await post(`/api/studies/${id}/zoning`, { force: true });
     const failed = await analyzed(id);

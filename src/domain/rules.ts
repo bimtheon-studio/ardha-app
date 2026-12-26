@@ -33,6 +33,8 @@ export interface PageText {
 
 /** Une citation plus courte ne prouve rien. */
 const MIN_QUOTE = 20;
+/** Au-delà, la suite d'un chapitre n'est pas lue : l'étape le dit. */
+export const MAX_CHAPTER_PAGES = 30;
 
 /** Mise en forme seule tolérée (casse, accents, apostrophes, tirets, espaces) : les mots ne changent pas. */
 export const normalizeText = (s: string): string =>
@@ -46,7 +48,8 @@ export const normalizeText = (s: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
-const numbers = (s: string) => (s.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(',', '.')));
+// « 1 200 » est un seul nombre (milliers séparés par une espace) : « 200 » n'y figure pas.
+const numbers = (s: string) => (s.match(/(?:\d{1,3}(?: \d{3})+(?!\d)|\d+)(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replaceAll(' ', '').replace(',', '.')));
 
 export function verifyRules(proposed: readonly ProposedRule[], pages: readonly PageText[]): { rules: VerifiedRule[]; rejected: number } {
   const normalized = pages.map((p) => ({ page: p.page, text: normalizeText(p.text) }));
@@ -73,7 +76,7 @@ export function verifyRules(proposed: readonly ProposedRule[], pages: readonly P
  * raisonnable pour le modèle. Une page n'est jamais coupée.
  */
 export function chapterChunks(pages: readonly string[], start: number, next: number | null, limits: { maxChars?: number; maxPages?: number } = {}): { pages: PageText[] }[] {
-  const { maxChars = 8000, maxPages = 30 } = limits;
+  const { maxChars = 8000, maxPages = MAX_CHAPTER_PAGES } = limits;
   const end = Math.min(next ?? Infinity, start + maxPages, pages.length + 1);
   const chunks: { pages: PageText[] }[] = [];
   let size = Infinity;

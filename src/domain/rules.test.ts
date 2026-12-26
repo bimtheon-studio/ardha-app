@@ -12,6 +12,12 @@ describe('règles d’une zone', () => {
     expect(chapterChunks(pages, 2, null, { maxPages: 1 })).toHaveLength(1);
   });
 
+  it('lit « 1 200 » comme un seul nombre', () => {
+    const text = [{ page: 1, text: 'L’emprise au sol est limitée à 1\u00a0200 mètres carrés.' }];
+    const rule = (value: number) => ({ theme: 'footprint' as const, value, unit: 'm²', quote: 'L’emprise au sol est limitée à 1 200 mètres carrés.' });
+    expect(verifyRules([rule(1200), rule(200), rule(1)], text).rules.map((r) => r.value)).toEqual([1200]);
+  });
+
   it('ne garde qu’une règle dont la citation est dans le texte, avec sa page', () => {
     const { rules, rejected } = verifyRules(
       [
