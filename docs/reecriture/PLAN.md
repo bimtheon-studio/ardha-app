@@ -404,6 +404,10 @@ vers des comptes pas encore recréés) ; aucune migration ne les a réinjectées
 
 ## Journal
 
+- **26/12/2026** — **L3 repris** à la demande du porteur du produit (mis de côté le 02/10/2026).
+  Première tranche codée : zones et règlement officiel depuis le Géoportail de l'urbanisme, par
+  étude ([F-03](fiches/F-03-urbanisme.md), arbitrages provisoires). L'extraction des règles reste à
+  décider.
 - **13/10/2026** — retours du porteur du produit, sur `feedback-contiguity-risk-map` :
   - F-01 Q4 revu : sélection et étude **d'un seul tenant** (ajout d'une parcelle qui ne touche pas et
     retrait qui couperait refusés, au clic comme par l'API) ;

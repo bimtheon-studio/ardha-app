@@ -1,0 +1,195 @@
+// Intégration de l'analyse d'urbanisme (F-03) : API, worker et CLI sur des parcelles réelles du
+// cadastre. Le Géoportail de l'urbanisme est remplacé par des objets écrits à la main (zones découpées
+// autour des parcelles) : à remplacer par des réponses enregistrées.
+import { CommandTestFactory } from 'nest-commander-testing';
+import request from 'supertest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { CliModule } from '../src/cli/cli.module.ts';
+import type { Study, StudyZoning } from '../src/contracts/index.ts';
+import { ZoningAnalyses } from '../src/ingestion/zoning-analyses.ts';
+import { ZoningAnalyzer } from '../src/ingestion/zoning-analyzer.ts';
+import { ZoningService } from '../src/studies/zoning.service.ts';
+import { Gpu, type GpuFeature, type GpuLayer } from '../src/sources/gpu.ts';
+import { seedParcels } from './reference.ts';
+import { signedIn } from './session.ts';
+import { createTestApp, type TestApp } from './test-app.ts';
+
+const AY96 = '94046000AY0096';
+const AY97 = '94046000AY0097';
+
+/** Un rectangle qui couvre Maisons-Alfort, ou sa moitié ouest ou est. */
+const box = (west: number, east: number) => ({
+  type: 'Polygon',
+  coordinates: [[[west, 48.7], [east, 48.7], [east, 48.9], [west, 48.9], [west, 48.7]]],
+});
+const feature = (properties: Record<string, unknown>, geometry: GpuFeature['geometry'] = box(2.3, 2.6)): GpuFeature => ({ properties, geometry });
+
+const layers: Partial<Record<GpuLayer, GpuFeature[]>> = {
+  'zone-urba': [
+    feature({ libelle: 'UA', libelong: 'Centre ancien', typezone: 'U', idurba: '94046_PLU_20240101', datvalid: '20240101', urlfic: 'https://exemple.test/reglement.pdf' }),
+    feature({ libelle: 'N', typezone: 'N', idurba: '94046_PLU_20240101', urlfic: 'reglement.pdf' }, box(3, 4)),
+  ],
+  'prescription-surf': [feature({ libelle: 'Emplacement réservé', txt: 'Élargissement de voie', typepsc: '05' }), feature({ libelle: 'Hors terrain', typepsc: '01' }, box(3, 4))],
+  'assiette-sup-s': [feature({ suptype: 'AC1', typeass: 'Périmètre des abords', nomsuplitt: 'Abords de monument historique' })],
+  document: [feature({ gpu_doc_id: 'abc123', du_type: 'PLU', grid_title: 'MAISONS-ALFORT', partition: 'DU_94046' })],
+};
+
+let down: GpuLayer[] = [];
+function fakeGpu() {
+  vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) => {
+    if (down.includes(layer)) throw new Error('HTTP 503');
+    return layers[layer] ?? [];
+  });
+  vi.spyOn(Gpu.prototype, 'isRnu').mockResolvedValue(false);
+}
+
+let t: TestApp;
+let cookie: string;
+const http = () => request(t.app.getHttpServer());
+const get = (path: string) => http().get(path).set('Cookie', cookie);
+const post = (path: string, body: object = {}) => http().post(path).set('Cookie', cookie).send(body);
+
+async function create(): Promise<string> {
+  const r = await post('/api/studies', { parcelIds: [AY96, AY97] });
+  expect(r.status).toBe(201);
+  return (r.body as Study).id;
+}
+
+async function analyzed(id: string): Promise<StudyZoning> {
+  const end = Date.now() + 20_000;
+  for (;;) {
+    const r = (await get(`/api/studies/${id}/zoning`)).body as StudyZoning;
+    if (r.status === 'ready' || r.status === 'failed' || Date.now() > end) return r;
+    await new Promise((res) => setTimeout(res, 25));
+  }
+}
+
+beforeAll(async () => {
+  t = await createTestApp({ worker: true });
+  await t.resetReference();
+  await seedParcels(t.worker!, [AY96, AY97]);
+  cookie = await signedIn(t);
+}, 60_000);
+afterAll(() => t.close());
+beforeEach(async () => {
+  down = [];
+  fakeGpu();
+  await t.pool.query('TRUNCATE studies CASCADE');
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe('analyse d’urbanisme', () => {
+  it('donne la zone de chaque parcelle, le règlement, les prescriptions, servitudes et documents', async () => {
+    const id = await create();
+    expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ status: 'none', stale: false, result: null });
+
+    expect((await post(`/api/studies/${id}/zoning`)).status).toBe(202);
+    const z = await analyzed(id);
+    expect(z).toMatchObject({ status: 'ready', stale: false, error: null });
+    expect(z.progress.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'done']);
+    const r = z.result!;
+    expect(r.zones).toHaveLength(1);
+    expect(r.zones[0]).toMatchObject({ label: 'UA', family: 'U', approvedAt: '01/01/2024', regulationUrl: 'https://exemple.test/reglement.pdf' });
+    expect(r.parcels.map((p) => p.zones)).toMatchObject([{ status: 'ok' }, { status: 'ok' }]);
+    const shares = r.parcels.flatMap((p) => (p.zones.status === 'ok' ? p.zones.data.map((s) => Math.round(s.share * 100)) : []));
+    expect(shares).toEqual([100, 100]);
+    expect(r.prescriptions).toMatchObject({ status: 'ok', data: [{ label: 'Emplacement réservé', code: '05' }] });
+    expect(r.prescriptions.status === 'ok' && r.prescriptions.data[0]!.parcelIds.sort()).toEqual([AY96, AY97]);
+    expect(r.servitudes).toMatchObject({ status: 'ok', data: [{ label: 'Abords de monument historique', code: 'AC1' }] });
+    expect(r.documents).toMatchObject({ status: 'ok', data: [{ gpuDocId: 'abc123', url: 'https://www.geoportail-urbanisme.gouv.fr/document/abc123' }] });
+    expect(r.communes).toMatchObject([{ code: '94046', rnu: { status: 'ok', data: false } }]);
+
+    const study = (await get(`/api/studies/${id}`)).body as Study;
+    expect(study.steps.find((s) => s.key === 'urbanism')).toMatchObject({ state: 'done' });
+  });
+
+  it('dit « indisponible » quand le GPU ne répond pas, sans conclure à l’absence de règle', async () => {
+    down = ['zone-urba', 'prescription-surf'];
+    const id = await create();
+    await post(`/api/studies/${id}/zoning`);
+    const z = await analyzed(id);
+    expect(z.status).toBe('ready');
+    expect(z.result!.zones).toEqual([]);
+    expect(z.result!.parcels.map((p) => p.zones.status)).toEqual(['unavailable', 'unavailable']);
+    expect(z.result!.prescriptions.status).toBe('unavailable');
+    expect(z.result!.servitudes.status).toBe('ok');
+    expect(z.progress.map((s) => s.state)).toEqual(['unavailable', 'unavailable', 'done', 'done', 'done']);
+  });
+
+  it('ne garde que ce qui mord sur la parcelle et nomme les objets sans libellé', async () => {
+    const line = { type: 'LineString', coordinates: [[2.3, 48.7], [2.6, 48.9]] };
+    vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) => {
+      if (layer === 'zone-urba') return [feature({}), feature({ libelle: 'vide' }, null)];
+      if (layer === 'prescription-lin') return [feature({}, line)];
+      if (layer === 'assiette-sup-l') return [feature({}, line)];
+      if (layer === 'document') return [feature({}), feature({ id: 'x' }, box(3, 4))];
+      return [];
+    });
+    vi.spyOn(Gpu.prototype, 'isRnu').mockResolvedValue(null);
+    const id = await create();
+    await post(`/api/studies/${id}/zoning`);
+    const r = (await analyzed(id)).result!;
+    expect(r.zones[0]).toMatchObject({ label: 'Zone sans nom', family: null, regulationUrl: null, documentId: null });
+    expect(r.documents).toMatchObject({ status: 'ok', data: [] });
+    expect(r.communes[0]!.rnu.status).toBe('unavailable');
+  });
+
+  it('dit une partie seulement quand une parcelle reste sans réponse, et signale la commune au RNU', async () => {
+    let calls = 0;
+    vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) => {
+      if (layer === 'zone-urba' && calls++ === 0) throw 'coupure';
+      return [];
+    });
+    vi.spyOn(Gpu.prototype, 'isRnu').mockResolvedValue(true);
+    const id = await create();
+    await post(`/api/studies/${id}/zoning`);
+    const z = await analyzed(id);
+    expect(z.progress[0]).toMatchObject({ state: 'partial', detail: 'Aucune zone publiée sur ces parcelles ; 1 parcelle(s) sans réponse' });
+    expect(z.progress[4]!.detail).toBe('Au règlement national : Maisons-Alfort');
+  });
+
+  it('enregistre l’échec, ignore une demande pour d’anciennes parcelles et se périme quand elles changent', async () => {
+    const id = await create();
+    const runner = t.worker!.get(ZoningAnalyses);
+    await expect(runner.run({ studyId: id, parcelsKey: 'ancienne' }, true)).resolves.toBe('stale');
+
+    // La demande est notée sans job : le test joue lui-même la dernière tentative.
+    const service = t.worker!.get(ZoningService);
+    await service.request({ userId: null, origin: 'cli' }, id, {}, { worker: false });
+    vi.spyOn(t.worker!.get(ZoningAnalyzer), 'analyze').mockRejectedValueOnce(new Error('panne'));
+    await expect(runner.run({ studyId: id, parcelsKey: await service.key(id) }, true)).rejects.toThrow('panne');
+    expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ status: 'failed', error: 'L’analyse d’urbanisme a échoué. Relancez-la dans un instant.' });
+
+    await post(`/api/studies/${id}/zoning`, { force: true });
+    expect((await analyzed(id)).status).toBe('ready');
+    expect((await http().delete(`/api/studies/${id}/parcels/${AY97}`).set('Cookie', cookie)).status).toBe(200);
+    expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ stale: true });
+  });
+
+  it('refuse sans session et pour une étude inconnue', async () => {
+    const unknown = '01900000-0000-7000-8000-00000000ffff';
+    expect((await http().get(`/api/studies/${unknown}/zoning`)).status).toBe(401);
+    expect((await get(`/api/studies/${unknown}/zoning`)).status).toBe(404);
+    expect((await get('/api/studies/pas-un-uuid/zoning')).status).toBe(400);
+  });
+
+  it('se pilote en ligne de commande', async () => {
+    const id = await create();
+    const output: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((...m: unknown[]) => void output.push(m.join(' ')));
+    const run = async (...args: string[]) => {
+      output.length = 0;
+      const cli = await CommandTestFactory.createTestingCommand({ imports: [CliModule.forConfig(t.config)] }).compile();
+      await CommandTestFactory.run(cli, args);
+      await cli.close();
+      return output.join('\n');
+    };
+    expect(await run('zoning:show', id)).toBe('Urbanisme : jamais demandée');
+    const done = await run('zoning:analyze', id, '--inline');
+    expect(done).toContain('Zone UA (zone urbaine)');
+    expect(done).toContain('règlement : https://exemple.test/reglement.pdf');
+    expect(done).toContain('[AC1] Abords de monument historique (2 parcelle(s))');
+    expect(done).toContain('Document MAISONS-ALFORT (PLU)');
+  });
+});

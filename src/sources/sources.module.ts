@@ -16,6 +16,7 @@ import { Hydrants } from './hydrants.ts';
 import { GeoDvf } from './dvf.ts';
 import { Dido } from './dido.ts';
 import { Insee } from './insee.ts';
+import { Gpu } from './gpu.ts';
 
 @Module({
   providers: [
@@ -39,7 +40,8 @@ import { Insee } from './insee.ts';
     { provide: GeoDvf, inject: [Http], useFactory: (http: Http) => new GeoDvf(http) },
     { provide: Dido, inject: [Http], useFactory: (http: Http) => new Dido(http) },
     { provide: Insee, inject: [Http], useFactory: (http: Http) => new Insee(http) },
+    { provide: Gpu, inject: [Http], useFactory: (http: Http) => new Gpu(http) },
   ],
-  exports: [Http, Geocoding, Communes, Cadastre, Tiles, Georisques, FloodHeights, Elevation, Hydrants, GeoDvf, Dido, Insee],
+  exports: [Http, Geocoding, Communes, Cadastre, Tiles, Georisques, FloodHeights, Elevation, Hydrants, GeoDvf, Dido, Insee, Gpu],
 })
 export class SourcesModule {}

@@ -16,10 +16,12 @@ import { CommuneRiskCache } from './commune-risk-cache.ts';
 import { MarketAnalyses } from './market-analyses.ts';
 import { MarketAnalyzer } from './market-analyzer.ts';
 import { MarketData } from './market-data.ts';
+import { ZoningAnalyses } from './zoning-analyses.ts';
+import { ZoningAnalyzer } from './zoning-analyzer.ts';
 
 @Module({
   imports: [SourcesModule, GeoModule, StudiesModule],
-  providers: [CadastreLoader, LookupHandlers, ReferenceSeed, StudyDerivations, RiskAnalyzer, RiskAnalyses, HydrantCache, CommuneRiskCache, MarketData, MarketAnalyzer, MarketAnalyses],
-  exports: [CadastreLoader, LookupHandlers, ReferenceSeed, StudyDerivations, RiskAnalyzer, RiskAnalyses, HydrantCache, CommuneRiskCache, MarketData, MarketAnalyzer, MarketAnalyses, SourcesModule],
+  providers: [CadastreLoader, LookupHandlers, ReferenceSeed, StudyDerivations, RiskAnalyzer, RiskAnalyses, HydrantCache, CommuneRiskCache, MarketData, MarketAnalyzer, MarketAnalyses, ZoningAnalyzer, ZoningAnalyses],
+  exports: [CadastreLoader, LookupHandlers, ReferenceSeed, StudyDerivations, RiskAnalyzer, RiskAnalyses, HydrantCache, CommuneRiskCache, MarketData, MarketAnalyzer, MarketAnalyses, ZoningAnalyzer, ZoningAnalyses, SourcesModule],
 })
 export class IngestionModule {}

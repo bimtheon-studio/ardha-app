@@ -23,6 +23,7 @@ import {
 import type { Address } from '../contracts/geo.ts';
 import type { MarketResult } from '../contracts/market.ts';
 import type { AnalysisStep, RisksPartial, RisksResult } from '../contracts/risks.ts';
+import type { ZoningResult } from '../contracts/zoning.ts';
 import type { DvfLocal } from '../domain/dvf.ts';
 
 const id = () => uuid().primaryKey().default(sql`uuidv7()`);
@@ -357,7 +358,7 @@ export const studyParcel = pgTable(
   (t) => [primaryKey({ columns: [t.studyId, t.parcelId] })],
 );
 
-export const analysisKind = pgEnum('analysis_kind', ['risks', 'market']);
+export const analysisKind = pgEnum('analysis_kind', ['risks', 'market', 'zoning']);
 export const analysisStatus = pgEnum('analysis_status', ['queued', 'running', 'ready', 'failed']);
 
 /**
@@ -376,7 +377,7 @@ export const studyAnalysis = pgTable(
     status: analysisStatus().notNull(),
     /** Empreinte des parcelles pour laquelle l'analyse est demandée, puis calculée. */
     parcelsKey: text().notNull(),
-    result: jsonb().$type<RisksResult | MarketResult>(),
+    result: jsonb().$type<RisksResult | MarketResult | ZoningResult>(),
     /** Pendant le calcul : les parties du résultat déjà connues, montrées sans attendre la fin. */
     partial: jsonb().$type<RisksPartial>(),
     /** Déroulé du calcul, mis à jour à chaque étape (visible pendant le calcul). */

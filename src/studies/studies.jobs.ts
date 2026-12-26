@@ -12,10 +12,12 @@ export const RENDER_THUMBNAIL_JOB = 'study:render-thumbnail';
 export const ANALYZE_RISKS_JOB = 'study:analyze-risks';
 /** Analyse de marché (F-05), à la demande ; `parcelsKey` est alors l'empreinte du marché (parcelles et rayon). */
 export const ANALYZE_MARKET_JOB = 'study:analyze-market';
-export type StudyJobName = typeof RESOLVE_ADDRESS_JOB | typeof RENDER_THUMBNAIL_JOB | typeof ANALYZE_RISKS_JOB | typeof ANALYZE_MARKET_JOB;
+/** Analyse d'urbanisme (F-03), à la demande. */
+export const ANALYZE_ZONING_JOB = 'study:analyze-zoning';
+export type StudyJobName = typeof RESOLVE_ADDRESS_JOB | typeof RENDER_THUMBNAIL_JOB | typeof ANALYZE_RISKS_JOB | typeof ANALYZE_MARKET_JOB | typeof ANALYZE_ZONING_JOB;
 
 /** Job d'une analyse, par type. */
-export const ANALYSIS_JOBS = { risks: ANALYZE_RISKS_JOB, market: ANALYZE_MARKET_JOB } as const;
+export const ANALYSIS_JOBS = { risks: ANALYZE_RISKS_JOB, market: ANALYZE_MARKET_JOB, zoning: ANALYZE_ZONING_JOB } as const;
 
 export interface StudyJob {
   studyId: string;
