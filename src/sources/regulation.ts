@@ -10,7 +10,7 @@ export class RegulationPdf {
 
   async pages(url: string): Promise<string[]> {
     const source = new URL(url).host;
-    const r = await this.http.get({ url, timeoutMs: 60_000 });
+    const r = await this.http.get({ url, timeoutMs: 60_000, maxBytes: MAX_BYTES });
     if (r.status !== 200) throw new SourceError(source, 'unavailable', `Règlement écrit : HTTP ${r.status}`);
     if (r.body.length > MAX_BYTES) throw new SourceError(source, 'invalid', 'Règlement écrit trop volumineux pour être lu.');
     // Chargé au premier règlement seulement : la bibliothèque pèse une cinquantaine de Mo en mémoire.

@@ -27,6 +27,8 @@ export interface HttpRequest {
    * sont jamais écrits dans `fixtures/http`.
    */
   headers?: Record<string, string>;
+  /** Taille au-delà de laquelle la lecture est interrompue (`LiveHttp`), pour ne pas la garder en mémoire. */
+  maxBytes?: number;
 }
 
 /** Une source injoignable, qui répond mal, ou dont la réponse ne se lit pas. */
@@ -67,7 +69,7 @@ export class LiveHttp extends Http {
     this.fetch = options.fetch ?? globalThis.fetch;
   }
 
-  async get({ url, timeoutMs = 15_000, headers = {} }: HttpRequest): Promise<HttpResponse> {
+  async get({ url, timeoutMs = 15_000, headers = {}, maxBytes }: HttpRequest): Promise<HttpResponse> {
     const host = new URL(url).host;
     let last = '';
     for (let attempt = 1; attempt <= this.attempts; attempt++) {
@@ -78,18 +80,32 @@ export class LiveHttp extends Http {
           redirect: 'follow',
           signal: AbortSignal.timeout(timeoutMs),
         });
-        const body = Buffer.from(await r.arrayBuffer());
+        const body = maxBytes ? await readUpTo(r, maxBytes, host) : Buffer.from(await r.arrayBuffer());
         if (RETRIABLE.has(r.status)) {
           last = `HTTP ${r.status}`;
           continue;
         }
         return { url, status: r.status, contentType: r.headers.get('content-type') ?? '', body };
       } catch (error) {
+        if (error instanceof SourceError) throw error;
         last = error instanceof Error && error.name === 'TimeoutError' ? `délai de ${timeoutMs} ms dépassé` : String(error);
       }
     }
     throw new SourceError(host, 'unavailable', `${host} injoignable après ${this.attempts} tentative(s) : ${last}`);
   }
+}
+
+/** Lit le corps au fil de l'eau et coupe dès que la limite est dépassée. */
+async function readUpTo(response: Response, maxBytes: number, host: string): Promise<Buffer> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  // Sortir de la boucle par une erreur annule le flux.
+  for await (const chunk of response.body ?? []) {
+    size += chunk.length;
+    if (size > maxBytes) throw new SourceError(host, 'invalid', `Réponse de plus de ${Math.round(maxBytes / 1024 / 1024)} Mo : lecture interrompue.`);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 /** Nom de fichier stable pour une URL : hôte, chemin lisible, empreinte de l'URL complète. */
