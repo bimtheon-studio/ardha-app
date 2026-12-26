@@ -30,7 +30,7 @@ export class ZoningAnalyses {
       await this.analyses.abandon(job.studyId, 'zoning', job.parcelsKey, 'Les parcelles ont changé avant le calcul. Relancez l’analyse.');
       return 'stale';
     }
-    const run = await this.analyses.markRunning(job.studyId, 'zoning', job.parcelsKey, this.clock.now());
+    const run = await this.analyses.markRunning(job.studyId, 'zoning', job.parcelsKey, this.clock.now(), job.requestedAt ? new Date(job.requestedAt) : undefined);
     if (!run) return 'stale';
     try {
       const persist = async (steps: AnalysisStep[]) => {

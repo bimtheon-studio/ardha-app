@@ -24,6 +24,8 @@ export interface StudyJob {
   parcelsKey: string;
   /** Recalcule même si le résultat est à jour (CLI). */
   force?: boolean;
+  /** Demande servie (urbanisme) : un job d'une demande remplacée ne calcule plus. */
+  requestedAt?: string;
 }
 
 export function studyJobId(name: StudyJobName, job: StudyJob, now = Date.now()): string {

@@ -109,6 +109,17 @@ describe('analyse d’urbanisme', () => {
     expect(study.steps.find((s) => s.key === 'urbanism')).toMatchObject({ state: 'done' });
   });
 
+  it('ne laisse pas la reprise d’un ancien job toucher une demande plus récente', async () => {
+    fakeGpu();
+    const id = await create();
+    await post(`/api/studies/${id}/zoning`);
+    const done = await analyzed(id);
+    const { parcelsKey } = (await t.worker!.get(StudiesRepository).get(id))!;
+    const old = new Date(Date.parse(done.requestedAt!) - 1000).toISOString();
+    await expect(t.worker!.get(ZoningAnalyses).run({ studyId: id, parcelsKey, requestedAt: old })).resolves.toBe('stale');
+    expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ status: 'ready', requestedAt: done.requestedAt });
+  });
+
   it('fait lire les règles par le modèle configuré et ne garde que celles citées mot pour mot', async () => {
     const published = { libelle: 'UA', partition: 'DU_94046', gpu_doc_id: 'abc123', nomfic: 'reglement.pdf' };
     vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) => (layer === 'zone-urba' ? [feature(published)] : []));

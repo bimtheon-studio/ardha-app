@@ -42,12 +42,22 @@ export class AnalysesRepository {
     return { row: row!, queued: true };
   }
 
-  /** Passe en cours si l'analyse attend toujours cette empreinte ; `null` sinon (demande plus récente). */
-  async markRunning(studyId: string, kind: AnalysisKind, parcelsKey: string, now: Date): Promise<AnalysisRun | null> {
+  /**
+   * Passe en cours si l'analyse attend toujours cette empreinte (et cette demande, quand le job la
+   * nomme : la reprise d'un ancien job ne s'attribue pas une demande plus récente) ; `null` sinon.
+   */
+  async markRunning(studyId: string, kind: AnalysisKind, parcelsKey: string, now: Date, requestedAt?: Date): Promise<AnalysisRun | null> {
     const r = await this.db
       .update(studyAnalysis)
       .set({ status: 'running', startedAt: now, attempts: sql`${studyAnalysis.attempts} + 1`, progress: [], partial: null })
-      .where(and(eq(studyAnalysis.studyId, studyId), eq(studyAnalysis.kind, kind), eq(studyAnalysis.parcelsKey, parcelsKey)))
+      .where(
+        and(
+          eq(studyAnalysis.studyId, studyId),
+          eq(studyAnalysis.kind, kind),
+          eq(studyAnalysis.parcelsKey, parcelsKey),
+          requestedAt && eq(studyAnalysis.requestedAt, requestedAt),
+        ),
+      )
       .returning({ requestedAt: studyAnalysis.requestedAt, attempts: studyAnalysis.attempts });
     return r[0] ?? null;
   }

@@ -48,8 +48,8 @@ export class ZoningService {
   async request(actor: Actor, id: string, input: { force?: boolean } = {}, options: { worker?: boolean } = {}): Promise<StudyZoning> {
     const study = await this.studies.require(actor, id, { editable: true });
     const force = input.force ?? false;
-    const { queued } = await this.analyses.request(id, 'zoning', study.parcelsKey, this.clock.now(), force);
-    if (queued && options.worker !== false) await this.jobs.enqueue({ studyId: id, parcelsKey: study.parcelsKey, ...(force && { force }) }, [ANALYZE_ZONING_JOB]);
+    const { row, queued } = await this.analyses.request(id, 'zoning', study.parcelsKey, this.clock.now(), force);
+    if (queued && options.worker !== false) await this.jobs.enqueue({ studyId: id, parcelsKey: study.parcelsKey, ...(force && { force }), requestedAt: row.requestedAt.toISOString() }, [ANALYZE_ZONING_JOB]);
     return this.get(actor, id);
   }
 
