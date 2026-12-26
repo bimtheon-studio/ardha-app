@@ -64,7 +64,10 @@ export class ZoningAnalyzer {
 
   /** Objets d'une couche qui touchent chaque parcelle, avec la surface commune. */
   private async hits(layer: GpuLayer, parcel: StudyParcelRecord): Promise<Hit[]> {
-    const features = (await this.gpu.features(layer, bboxOf(parcel.geometry))).filter((f) => f.geometry);
+    const answered = await this.gpu.features(layer, bboxOf(parcel.geometry));
+    const features = answered.filter((f) => f.geometry);
+    // Sans aucune géométrie, l'intersection est inconnue : ce n'est pas « rien de publié ».
+    if (answered.length > 0 && features.length === 0) throw new Error(`Couche ${layer} : réponse sans géométrie.`);
     const overlaps = await this.overlay.overlaps(parcel.geometry, features.map((f) => f.geometry!));
     return features.map((feature, i) => ({ parcel, feature, ...overlaps[i]! }));
   }
@@ -191,9 +194,11 @@ export class ZoningAnalyzer {
           })),
         ),
       (rows) => {
-        if (rows.every((r) => r.rnu.status !== 'ok')) return { state: 'unavailable', detail: 'Le Géoportail de l’urbanisme n’a pas répondu' };
+        const failed = rows.filter((r) => r.rnu.status !== 'ok').length;
+        if (failed === rows.length) return { state: 'unavailable', detail: 'Le Géoportail de l’urbanisme n’a pas répondu' };
         const rnu = rows.filter((r) => r.rnu.status === 'ok' && r.rnu.data).map((r) => r.name ?? r.code);
-        return { state: 'done', detail: rnu.length > 0 ? `Au règlement national : ${rnu.join(', ')}` : 'Commune(s) dotée(s) d’un document' };
+        const detail = rnu.length > 0 ? `Au règlement national : ${rnu.join(', ')}` : 'Commune(s) dotée(s) d’un document';
+        return failed > 0 ? { state: 'partial', detail: `${detail} ; ${failed} commune(s) sans réponse` } : { state: 'done', detail };
       },
     );
 

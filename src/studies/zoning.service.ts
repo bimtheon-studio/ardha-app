@@ -33,7 +33,9 @@ export class ZoningService {
       requestedAt: row.requestedAt.toISOString(),
       computedAt: row.computedAt?.toISOString() ?? null,
       error: row.error,
-      result: parsed.success ? parsed.data : null,
+      // Une nouvelle demande garde l'ancien résultat en base sous la nouvelle empreinte : seul un
+      // calcul terminé dit à quelles parcelles il répond.
+      result: row.status === 'ready' && parsed.success ? parsed.data : null,
       progress: row.progress,
       sources: ZONING_SOURCES,
     };

@@ -80,7 +80,9 @@ function Constraints({ list, result }: { list: ZoningConstraint[]; result: Zonin
 function Result({ result }: { result: ZoningResult }) {
   const total = result.parcels.reduce((s, p) => s + p.areaM2, 0);
   const rnu = result.communes.filter((c) => c.rnu.status === 'ok' && c.rnu.data);
-  const unknown = result.parcels.some((p) => p.zones.status !== 'ok');
+  const rnuUnknown = result.communes.filter((c) => c.rnu.status !== 'ok');
+  const missing = result.parcels.filter((p) => p.zones.status !== 'ok');
+  const unknown = missing.length === result.parcels.length;
   return (
     <>
       {rnu.map((c) => (
@@ -88,11 +90,23 @@ function Result({ result }: { result: ZoningResult }) {
           {c.name ?? c.code} n’a pas de document d’urbanisme local : le règlement national d’urbanisme (RNU, Code de l’urbanisme) s’applique.
         </p>
       ))}
+      {rnuUnknown.map((c) => (
+        <p key={c.code} role="note" className="border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-900">
+          {c.name ?? c.code} : RNU indisponible (source muette), à vérifier.
+        </p>
+      ))}
       <Section title="Zones">
+        {!unknown && missing.length > 0 && (
+          <p role="alert" className="text-sm text-orange-900">
+            Résultat partiel : pas de réponse pour {missing.map((p) => p.label).join(', ')}.
+          </p>
+        )}
         {unknown ? (
           <p className="text-sm text-muted-foreground">Indisponible (source muette) : à vérifier.</p>
         ) : result.zones.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Aucune zone publiée sur ces parcelles. Vérifiez auprès de la mairie.</p>
+          <p className="text-sm text-muted-foreground">
+            Aucune zone publiée sur {missing.length > 0 ? 'les parcelles qui ont répondu' : 'ces parcelles'}. Vérifiez auprès de la mairie.
+          </p>
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2">
             {result.zones.map((z) => (
@@ -108,9 +122,11 @@ function Result({ result }: { result: ZoningResult }) {
               <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2">
                 <span className="font-medium">{p.label}</span>
                 <span className="text-muted-foreground">
-                  {p.zones.status === 'ok' && p.zones.data.length > 0
-                    ? p.zones.data.map((s) => `${result.zones.find((z) => z.key === s.key)?.label ?? '?'} ${percent(s.share)}`).join(', ')
-                    : 'aucune zone publiée'}
+                  {p.zones.status !== 'ok'
+                    ? 'indisponible'
+                    : p.zones.data.length > 0
+                      ? p.zones.data.map((s) => `${result.zones.find((z) => z.key === s.key)?.label ?? '?'} ${percent(s.share)}`).join(', ')
+                      : 'aucune zone publiée'}
                 </span>
               </li>
             ))}

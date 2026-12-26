@@ -139,6 +139,21 @@ describe('page Urbanisme', () => {
     expect(within(await screen.findByRole('region', { name: 'Zones' })).getByText(/Indisponible/)).toBeTruthy();
   });
 
+  it('montre ce qui a répondu et signale la parcelle et la commune sans réponse', async () => {
+    api(zoning({ result: { ...result, communes: [{ code: '94046', name: null, rnu: off }], parcels: [result.parcels[0]!, { ...result.parcels[1]!, zones: off }] } }));
+    renderAt(`/studies/${ID}/urbanism`);
+    expect(await screen.findByText('Zone UA')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('pas de réponse pour AY 97');
+    expect(screen.getByRole('note').textContent).toContain('94046 : RNU indisponible');
+    expect(within(screen.getByRole('region', { name: 'Par parcelle' })).getByText('indisponible')).toBeTruthy();
+  });
+
+  it('ne conclut pas à l’absence de zone quand une parcelle n’a pas répondu', async () => {
+    api(zoning({ result: { ...result, zones: [], parcels: [result.parcels[1]!, { ...result.parcels[0]!, zones: off }] } }));
+    renderAt(`/studies/${ID}/urbanism`);
+    expect(await screen.findByText(/Aucune zone publiée sur les parcelles qui ont répondu/)).toBeTruthy();
+  });
+
   it('montre un échec, puis recalcule', async () => {
     const calls = api(zoning({ status: 'failed', result: null, computedAt: null, error: 'L’analyse d’urbanisme a échoué.' }));
     renderAt(`/studies/${ID}/urbanism`);

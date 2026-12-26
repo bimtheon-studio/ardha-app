@@ -6,7 +6,7 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CliModule } from '../src/cli/cli.module.ts';
-import type { Study, StudyZoning } from '../src/contracts/index.ts';
+import type { AnalysisStep, Study, StudyZoning } from '../src/contracts/index.ts';
 import { ZoningAnalyses } from '../src/ingestion/zoning-analyses.ts';
 import { ZoningAnalyzer } from '../src/ingestion/zoning-analyzer.ts';
 import { ZoningService } from '../src/studies/zoning.service.ts';
@@ -137,6 +137,27 @@ describe('analyse d’urbanisme', () => {
     expect(r.communes[0]!.rnu.status).toBe('unavailable');
   });
 
+  it('tient pour indisponible une réponse entièrement sans géométrie', async () => {
+    vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) =>
+      layer === 'zone-urba' || layer === 'prescription-surf' ? [feature({ libelle: 'vide' }, null)] : [],
+    );
+    const id = await create();
+    await post(`/api/studies/${id}/zoning`);
+    const r = (await analyzed(id)).result!;
+    expect(r.parcels.map((p) => p.zones.status)).toEqual(['unavailable', 'unavailable']);
+    expect(r.prescriptions.status).toBe('unavailable');
+    expect(r.servitudes.status).toBe('ok');
+  });
+
+  it('dit la vérification du RNU partielle quand une des communes ne répond pas', async () => {
+    vi.spyOn(Gpu.prototype, 'features').mockResolvedValue([]);
+    vi.spyOn(Gpu.prototype, 'isRnu').mockImplementation(async (code) => (code === '94046' ? false : null));
+    const parcel = (id: string, communeCode: string) => ({ id, communeCode, section: 'AY', number: '1', area: 100, geometry: box(2.3, 2.6) });
+    let last: AnalysisStep[] = [];
+    await t.worker!.get(ZoningAnalyzer).analyze([parcel(AY96, '94046'), parcel(ANNECY, '74010')] as never, async (steps) => void (last = steps));
+    expect(last[4]).toMatchObject({ state: 'partial', detail: 'Commune(s) dotée(s) d’un document ; 1 commune(s) sans réponse' });
+  });
+
   it('dit une partie seulement quand une parcelle reste sans réponse, et signale la commune au RNU', async () => {
     let calls = 0;
     vi.spyOn(Gpu.prototype, 'features').mockImplementation(async (layer: GpuLayer) => {
@@ -167,6 +188,9 @@ describe('analyse d’urbanisme', () => {
     expect((await analyzed(id)).status).toBe('ready');
     expect((await http().delete(`/api/studies/${id}/parcels/${AY97}`).set('Cookie', cookie)).status).toBe(200);
     expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ stale: true });
+    // Redemandée pour les nouvelles parcelles : l'ancien résultat ne passe pas pour le leur.
+    await service.request({ userId: null, origin: 'cli' }, id, {}, { worker: false });
+    expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ status: 'queued', stale: false, result: null });
   });
 
   it('refuse sans session et pour une étude inconnue', async () => {
