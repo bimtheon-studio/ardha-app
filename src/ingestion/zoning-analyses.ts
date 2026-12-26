@@ -23,7 +23,12 @@ export class ZoningAnalyses {
   /** `final` : dernière tentative, un échec est enregistré. */
   async run(job: StudyJob, final = true, onProgress?: (steps: AnalysisStep[]) => void): Promise<ZoningRunResult> {
     const study = await this.studies.get(job.studyId);
-    if (!study || study.parcelsKey !== job.parcelsKey) return 'stale';
+    if (!study) return 'stale';
+    if (study.parcelsKey !== job.parcelsKey) {
+      // La demande attendrait sans fin un calcul qui n'aura pas lieu : on la ferme pour permettre la relance.
+      await this.analyses.abandon(job.studyId, 'zoning', job.parcelsKey, 'Les parcelles ont changé avant le calcul. Relancez l’analyse.');
+      return 'stale';
+    }
     if (!(await this.analyses.markRunning(job.studyId, 'zoning', job.parcelsKey, this.clock.now()))) return 'stale';
     try {
       const persist = async (steps: AnalysisStep[]) => {

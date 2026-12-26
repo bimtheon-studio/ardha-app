@@ -38,13 +38,15 @@ export function text(properties: Record<string, unknown>, ...names: string[]): s
 }
 
 function rectangle([minLon, minLat, maxLon, maxLat]: Bbox): string {
-  const r = (v: number) => Number(v.toFixed(6));
+  // Arrondi vers l'extérieur : un rectangle rogné manquerait un point ou une ligne posé sur le bord.
+  const down = (v: number) => Math.floor(v * 1e6) / 1e6;
+  const up = (v: number) => Math.ceil(v * 1e6) / 1e6;
   const ring = [
-    [r(minLon), r(minLat)],
-    [r(maxLon), r(minLat)],
-    [r(maxLon), r(maxLat)],
-    [r(minLon), r(maxLat)],
-    [r(minLon), r(minLat)],
+    [down(minLon), down(minLat)],
+    [up(maxLon), down(minLat)],
+    [up(maxLon), up(maxLat)],
+    [down(minLon), up(maxLat)],
+    [down(minLon), down(minLat)],
   ];
   return JSON.stringify({ type: 'Polygon', coordinates: [ring] });
 }

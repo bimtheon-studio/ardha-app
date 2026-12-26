@@ -5,17 +5,17 @@ import { describe, expect, it } from 'vitest';
 import { FakeHttp } from '../../test/fake-http.ts';
 import { Gpu, GPU_BASE, text } from './gpu.ts';
 
-const bbox = [2.4300001234, 48.8, 2.431, 48.801] as const;
+const bbox = [2.4300006, 48.8, 2.4310001, 48.801] as const;
 
 describe('Gpu', () => {
-  it('interroge la couche sur le rectangle de la parcelle, arrondi à 6 décimales', async () => {
+  it('interroge la couche sur le rectangle de la parcelle, arrondi à 6 décimales vers l’extérieur', async () => {
     const http = new FakeHttp({ [`${GPU_BASE}/zone-urba`]: { json: { features: [{ properties: { libelle: 'UA' }, geometry: { type: 'Polygon', coordinates: [] } }, { properties: null }] } } });
     const found = await new Gpu(http).features('zone-urba', bbox);
     expect(found).toEqual([
       { properties: { libelle: 'UA' }, geometry: { type: 'Polygon', coordinates: [] } },
       { properties: {}, geometry: null },
     ]);
-    expect(JSON.parse(new URL(http.calls[0]!).searchParams.get('geom')!).coordinates[0][0]).toEqual([2.43, 48.8]);
+    expect(JSON.parse(new URL(http.calls[0]!).searchParams.get('geom')!).coordinates[0].slice(0, 3)).toEqual([[2.43, 48.8], [2.431001, 48.8], [2.431001, 48.801]]);
   });
 
   it('dit la source muette ou illisible', async () => {

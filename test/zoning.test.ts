@@ -193,6 +193,18 @@ describe('analyse d’urbanisme', () => {
     expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ status: 'queued', stale: false, result: null });
   });
 
+  it('ferme une demande dont les parcelles ont changé avant le calcul', async () => {
+    const id = await create();
+    const service = t.worker!.get(ZoningService);
+    await service.request({ userId: null, origin: 'cli' }, id, {}, { worker: false });
+    const asked = await service.key(id);
+    expect((await http().delete(`/api/studies/${id}/parcels/${AY97}`).set('Cookie', cookie)).status).toBe(200);
+    await expect(t.worker!.get(ZoningAnalyses).run({ studyId: id, parcelsKey: asked }, true)).resolves.toBe('stale');
+    expect((await get(`/api/studies/${id}/zoning`)).body).toMatchObject({ status: 'failed', stale: true, error: 'Les parcelles ont changé avant le calcul. Relancez l’analyse.' });
+    await post(`/api/studies/${id}/zoning`);
+    expect((await analyzed(id)).status).toBe('ready');
+  });
+
   it('refuse sans session et pour une étude inconnue', async () => {
     const unknown = '01900000-0000-7000-8000-00000000ffff';
     expect((await http().get(`/api/studies/${unknown}/zoning`)).status).toBe(401);

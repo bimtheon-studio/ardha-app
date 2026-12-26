@@ -1,5 +1,0 @@
-{
-  "url": "https://apicarto.ign.fr/api/gpu/zone-urba?geom=%7B%22type%22%3A%22Polygon%22%2C%22coordinates%22%3A%5B%5B%5B6.131496%2C45.91559%5D%2C%5B6.132376%2C45.91559%5D%2C%5B6.132376%2C45.916451%5D%2C%5B6.131496%2C45.916451%5D%2C%5B6.131496%2C45.91559%5D%5D%5D%7D",
-  "status": 200,
-  "contentType": "application/json; charset=utf-8"
-}

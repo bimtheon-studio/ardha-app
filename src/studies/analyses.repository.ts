@@ -1,7 +1,7 @@
 // Analyses des études (PLAN §4) : une ligne par étude et par type. L'état du travail vit ici, pas
 // dans Redis : la réconciliation relance ce qui s'est perdu.
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, lt, or, sql } from 'drizzle-orm';
 
 import type { AnalysisStep, MarketResult, RisksPartial, RisksResult, ZoningResult } from '../contracts/index.ts';
 import { DB, type Db } from '../db/db.ts';
@@ -68,6 +68,14 @@ export class AnalysesRepository {
       .update(studyAnalysis)
       .set({ status: 'failed', error, partial: null })
       .where(and(eq(studyAnalysis.studyId, studyId), eq(studyAnalysis.kind, kind), eq(studyAnalysis.parcelsKey, parcelsKey)));
+  }
+
+  /** Échoue une demande encore en attente pour cette empreinte ; un résultat prêt ou une demande plus récente restent. */
+  async abandon(studyId: string, kind: AnalysisKind, parcelsKey: string, error: string): Promise<void> {
+    await this.db
+      .update(studyAnalysis)
+      .set({ status: 'failed', error, partial: null })
+      .where(and(eq(studyAnalysis.studyId, studyId), eq(studyAnalysis.kind, kind), eq(studyAnalysis.parcelsKey, parcelsKey), inArray(studyAnalysis.status, ['queued', 'running'])));
   }
 
   /** En file depuis avant `queuedBefore`, ou en cours depuis avant `runningBefore` : leur job s'est perdu. */
