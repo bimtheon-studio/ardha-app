@@ -3,6 +3,8 @@
 //    département et type (collectif, individuel, tous) ; 1,6 Mo, chargé en entier ;
 //  - Sitadel, logements autorisés et commencés par commune et par an, filtré côté serveur.
 // Colonnes relevées le 02/10/2026. Une commune sans donnée Sitadel répond 400 « Le fichier est vide ».
+// Relevé le 27/12/2026 : avant la diffusion d'un millésime, 400 « … de ce millésime ne seront pas
+// disponible avant … » ; les métadonnées du fichier (HTTP 206) désignent le précédent.
 import type { HousingType, NewBuildRow, PermitRow } from '../domain/index.ts';
 import { splitCsvLine } from './dvf.ts';
 import { type Http, SourceError } from './http.ts';
@@ -45,11 +47,24 @@ export class Dido {
   constructor(private readonly http: Http) {}
 
   private async csv(file: string, filter = ''): Promise<Record<string, string>[] | null> {
-    const r = await this.http.get({ url: `${DIDO_BASE}/${file}/csv?${filter}${CSV_OPTIONS}`, timeoutMs: 30_000 });
+    const url = `${DIDO_BASE}/${file}/csv?${filter}${CSV_OPTIONS}`;
+    let r = await this.http.get({ url, timeoutMs: 30_000 });
+    // Quelques jours par mois, le millésime courant est annoncé mais pas encore publié : DiDo refuse
+    // alors toute requête qui ne nomme pas un millésime. On sert le précédent.
+    if (r.status === 400 && r.body.includes('millésime')) {
+      const previous = await this.previousVintage(file);
+      if (previous) r = await this.http.get({ url: `${url}&millesime=${previous}`, timeoutMs: 30_000 });
+    }
     const body = r.body.toString('utf8');
     if (r.status === 400 && body.includes('vide')) return null;
     if (r.status !== 200) throw new SourceError(SOURCE, 'unavailable', `DiDo : HTTP ${r.status}`);
     return parseDidoCsv(body);
+  }
+
+  /** Millésime précédent d'un fichier, tel que l'annoncent ses métadonnées (`next_millesime_href`). */
+  private async previousVintage(file: string): Promise<string | null> {
+    const r = await this.http.get({ url: `${DIDO_BASE}/${file}`, timeoutMs: 30_000 });
+    return /"next_millesime_href"\s*:\s*"[^"]*millesime=(\d{4}-\d{2})/.exec(r.body.toString('utf8'))?.[1] ?? null;
   }
 
   /** Tout l'ECLN, tous départements et trimestres. */
