@@ -25,7 +25,7 @@ const E2 = 0.006_694_380_022_9; // excentricité au carré
 const RAD = Math.PI / 180;
 
 /** Rayons de courbure méridien (M) et transverse (N) à une latitude. */
-function radii(latitude: number): { m: number; n: number } {
+export function radii(latitude: number): { m: number; n: number } {
   const s = Math.sin(latitude * RAD);
   const w = 1 - E2 * s * s;
   return { m: (A * (1 - E2)) / w ** 1.5, n: A / Math.sqrt(w) };
@@ -88,17 +88,17 @@ export function areaM2(g: Surface): number {
   return total;
 }
 
-type Point = readonly [number, number];
+export type Point = readonly [number, number];
 
 /** Projection plane locale en mètres autour d'une latitude et d'une longitude d'origine. */
-function projector(lon0: number, lat0: number): (p: Position) => Point {
+export function projector(lon0: number, lat0: number): (p: Position) => Point {
   const { m, n } = radii(lat0);
   const kx = n * Math.cos(lat0 * RAD) * RAD;
   const ky = m * RAD;
   return ([x = 0, y = 0]) => [(x - lon0) * kx, (y - lat0) * ky];
 }
 
-function segmentPointDistance(p: Point, a: Point, b: Point): number {
+export function segmentPointDistance(p: Point, a: Point, b: Point): number {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const len2 = dx * dx + dy * dy;
@@ -138,7 +138,7 @@ function inRing(p: Point, ring: readonly Point[]): boolean {
   return inside;
 }
 
-function inPolygon(p: Point, rings: readonly (readonly Point[])[]): boolean {
+export function inPolygon(p: Point, rings: readonly (readonly Point[])[]): boolean {
   const [outer, ...holes] = rings;
   return !!outer && inRing(p, outer) && !holes.some((h) => inRing(p, h));
 }

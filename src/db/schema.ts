@@ -25,6 +25,7 @@ import type { MarketResult } from '../contracts/market.ts';
 import type { AnalysisStep, RisksPartial, RisksResult } from '../contracts/risks.ts';
 import type { ZoningResult } from '../contracts/zoning.ts';
 import type { DvfLocal } from '../domain/dvf.ts';
+import type { FeasibilityInputs } from '../domain/index.ts';
 
 const id = () => uuid().primaryKey().default(sql`uuidv7()`);
 const timestampTz = () => timestamp({ withTimezone: true, mode: 'date' });
@@ -390,6 +391,19 @@ export const studyAnalysis = pgTable(
   },
   (t) => [unique('study_analyses_study_kind_unique').on(t.studyId, t.kind), index().on(t.status)],
 );
+
+/**
+ * Faisabilité d'une étude (F-07) : les hypothèses saisies, et l'empreinte des parcelles pour
+ * laquelle elles l'ont été. Le calcul n'est pas stocké : il se refait à la lecture.
+ */
+export const studyFeasibility = pgTable('study_feasibilities', {
+  studyId: uuid()
+    .primaryKey()
+    .references(() => study.id, { onDelete: 'cascade' }),
+  parcelsKey: text().notNull(),
+  inputs: jsonb().$type<FeasibilityInputs>().notNull(),
+  savedAt: timestampTz().notNull(),
+});
 
 export type UserRow = typeof user.$inferSelect;
 export type SessionRow = typeof session.$inferSelect;

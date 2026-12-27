@@ -73,4 +73,9 @@ describe('principalCommune', () => {
     expect(principalCommune([{ communeCode: 'a', area: 10 }, { communeCode: 'b', area: 10 }])).toBe('a');
     expect(principalCommune([])).toBeNull();
   });
+
+  it('chaque étape livrée prend l’état de son analyse ou de sa saisie', () => {
+    const steps = studySteps({ parcelCount: 1, zoning: 'done', risks: 'todo', market: 'done', feasibility: 'todo' });
+    expect(steps.map((s) => s.state)).toEqual(['done', 'done', 'todo', 'done', 'todo', 'upcoming']);
+  });
 });

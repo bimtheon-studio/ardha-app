@@ -5,7 +5,7 @@ import { and, eq, inArray, lt, or, sql } from 'drizzle-orm';
 
 import type { AnalysisStep, MarketResult, RisksPartial, RisksResult, ZoningResult } from '../contracts/index.ts';
 import { DB, type Db } from '../db/db.ts';
-import { studyAnalysis, type StudyAnalysisRow } from '../db/schema.ts';
+import { studyAnalysis, studyFeasibility, type StudyAnalysisRow } from '../db/schema.ts';
 
 export type AnalysisKind = StudyAnalysisRow['kind'];
 
@@ -106,6 +106,15 @@ export class AnalysesRepository {
         ),
       )
       .limit(100);
+  }
+
+  /** Des hypothèses de faisabilité sont-elles saisies pour ces parcelles ? */
+  async hasFeasibility(studyId: string, parcelsKey: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ studyId: studyFeasibility.studyId })
+      .from(studyFeasibility)
+      .where(and(eq(studyFeasibility.studyId, studyId), eq(studyFeasibility.parcelsKey, parcelsKey)));
+    return rows.length > 0;
   }
 
   /** États des analyses d'une étude (ses étapes). */
