@@ -6,6 +6,8 @@ import { AuditLog } from '../audit/audit-log.ts';
 import { GeoModule } from '../geo/geo.module.ts';
 import { STUDIES_QUEUE } from '../shared/queues.ts';
 import { AnalysesRepository } from './analyses.repository.ts';
+import { FeasibilityRepository } from './feasibility.repository.ts';
+import { FeasibilityService } from './feasibility.service.ts';
 import { MarketService } from './market.service.ts';
 import { RisksService } from './risks.service.ts';
 import { ZoningService } from './zoning.service.ts';
@@ -13,7 +15,7 @@ import { StudyJobs } from './studies.jobs.ts';
 import { StudiesRepository } from './studies.repository.ts';
 import { StudiesService } from './studies.service.ts';
 
-const providers = [StudiesRepository, StudiesService, AnalysesRepository, RisksService, MarketService, ZoningService, StudyJobs, AuditLog];
+const providers = [StudiesRepository, StudiesService, AnalysesRepository, RisksService, MarketService, ZoningService, FeasibilityRepository, FeasibilityService, StudyJobs, AuditLog];
 const queues = BullModule.registerQueue({ name: STUDIES_QUEUE });
 
 @Module({ imports: [GeoModule, queues], providers, exports: [...providers, queues] })

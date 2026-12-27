@@ -17,4 +17,5 @@ export * from './zoning.ts';
 export * from './regulation.ts';
 export * from './rules.ts';
 export * from './envelope.ts';
+export * from './feasibility.ts';
 export * from './balance.ts';

@@ -86,7 +86,7 @@ describe('créer une étude', () => {
       ['urbanism', 'todo'],
       ['risks', 'todo'],
       ['land', 'todo'],
-      ['feasibility', 'upcoming'],
+      ['feasibility', 'todo'],
       ['report', 'upcoming'],
     ]);
 

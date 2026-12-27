@@ -22,6 +22,7 @@ import { RedisModule } from '../shared/redis.ts';
 import { GEO_COMMANDS } from './geo.commands.ts';
 import { STUDY_COMMANDS } from './study.commands.ts';
 import { MARKET_COMMANDS } from './market.commands.ts';
+import { FEASIBILITY_COMMANDS } from './feasibility.commands.ts';
 import { ZONING_COMMANDS } from './zoning.commands.ts';
 import { RISK_COMMANDS } from './risk.commands.ts';
 import { FilesModule } from '../shared/files.ts';
@@ -58,6 +59,7 @@ export class CliModule {
         ...RISK_COMMANDS,
         ...MARKET_COMMANDS,
         ...ZONING_COMMANDS,
+        ...FEASIBILITY_COMMANDS,
       ],
     };
   }
