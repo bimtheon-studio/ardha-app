@@ -1,0 +1,5 @@
+{
+  "url": "https://apicarto.ign.fr/api/gpu/document?geom=%7B%22type%22%3A%22Polygon%22%2C%22coordinates%22%3A%5B%5B%5B2.429849%2C48.799979%5D%2C%5B2.430182%2C48.799979%5D%2C%5B2.430182%2C48.800163%5D%2C%5B2.429849%2C48.800163%5D%2C%5B2.429849%2C48.799979%5D%5D%5D%7D",
+  "status": 200,
+  "contentType": "application/json; charset=utf-8"
+}

@@ -24,6 +24,7 @@ import { FilesModule } from '../shared/files.ts';
 import { StudiesModule } from '../studies/studies.module.ts';
 import { StudiesController } from './studies.controller.ts';
 import { MarketController } from './market.controller.ts';
+import { ZoningController } from './zoning.controller.ts';
 import { RisksController } from './risks.controller.ts';
 
 @Module({})
@@ -49,7 +50,7 @@ export class ApiModule implements NestModule {
           }),
         }),
       ],
-      controllers: [AuthController, GeoController, StudiesController, RisksController, MarketController, SystemController],
+      controllers: [AuthController, GeoController, StudiesController, RisksController, MarketController, ZoningController, SystemController],
       providers: [
         { provide: APP_GUARD, useClass: SessionGuard },
         { provide: APP_FILTER, useClass: ErrorFilter },

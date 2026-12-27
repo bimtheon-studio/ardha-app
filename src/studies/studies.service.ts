@@ -92,7 +92,7 @@ export class StudiesService {
     };
   }
 
-  private toStudy(r: StudySummaryRecord, parcels: readonly StudyParcelRecord[], done: { risks: 'done' | 'todo'; market: 'done' | 'todo' }): Study {
+  private toStudy(r: StudySummaryRecord, parcels: readonly StudyParcelRecord[], done: { risks: 'done' | 'todo'; market: 'done' | 'todo'; zoning: 'done' | 'todo' }): Study {
     return {
       ...this.summary(r),
       parcels: parcels.map((p) => ({
@@ -160,8 +160,8 @@ export class StudiesService {
   async get(actor: Actor, id: string): Promise<Study> {
     const row = this.visible(actor, await this.studies.summary(id));
     const statuses = await this.analyses.statuses(id);
-    const ready = (kind: 'risks' | 'market', key: string) => (statuses.some((a) => a.kind === kind && a.status === 'ready' && a.parcelsKey === key) ? 'done' : 'todo');
-    return this.toStudy(row, await this.studies.parcels(id), { risks: ready('risks', row.parcelsKey), market: ready('market', marketKey(row.parcelsKey, row.marketRadiusM)) });
+    const ready = (kind: 'risks' | 'market' | 'zoning', key: string) => (statuses.some((a) => a.kind === kind && a.status === 'ready' && a.parcelsKey === key) ? 'done' : 'todo');
+    return this.toStudy(row, await this.studies.parcels(id), { risks: ready('risks', row.parcelsKey), market: ready('market', marketKey(row.parcelsKey, row.marketRadiusM)), zoning: ready('zoning', row.parcelsKey) });
   }
 
   /** Crée l'étude à partir de parcelles chargées ; le nom est provisoire jusqu'à l'adresse (Q2). */

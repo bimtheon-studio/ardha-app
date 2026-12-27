@@ -93,6 +93,10 @@ Fichiers (vignettes d'étude) : magasin S3 en local et en test (MinIO du worktre
 dans `.env.local`), disque en production (`FILES_DRIVER=disk`, `FILES_DIR=/storage/files`, sauvegardé
 avec le volume de once).
 
+Lecture des règles du PLU (F-03) par un modèle de langage, facultative : `LLM_BASE_URL` (API compatible
+OpenAI, par exemple un Ollama local), `LLM_MODEL` et au besoin `LLM_API_KEY`, pour le worker. Sans eux,
+rien n'est appelé. Seules les règles dont la citation figure mot pour mot dans le règlement sont gardées.
+
 Géorisques v2 (états et dates des PPR, PPR miniers) : jeton personnel dans `GEORISQUES_TOKEN`
 (`.env.local`, jamais dans git), lu par le worker seul ; sans jeton, l'analyse lit la v1. Les tests et
 l'e2e forcent la v1, pour être identiques en local et en CI.

@@ -67,7 +67,7 @@ it('study:create --inline, show, list, rename, address, parcelles, duplicate, th
   expect(shown).toContain('  adresse : 6 Rue Pasteur 94700 Maisons-Alfort');
   expect(shown).toContain('            ou 9 Rue Pasteur 94700 Maisons-Alfort [94046_7120_00009]');
   expect(shown).toContain('  contenance : 510 m² ; surface calculée : 507 m²');
-  expect(shown).toContain('  étapes : Parcelles faite, Urbanisme à venir (L3)');
+  expect(shown).toContain('  étapes : Parcelles faite, Urbanisme à faire');
 
   expect(await run('study:list', '--user', 'etude@ardha.test')).toMatch(new RegExp(`^${s.id}\\t6 Rue Pasteur, Maisons-Alfort \\(\\+1 parcelle\\)\\tMaisons-Alfort · 2 parcelles · 510 m²\\tmodifiée le `));
   expect(await run('study:list', '-q', 'lyon')).toBe('Aucune étude.');
