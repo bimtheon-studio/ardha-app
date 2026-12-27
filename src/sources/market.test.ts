@@ -124,6 +124,23 @@ describe('DiDo, cas limites', () => {
     await expect(new Dido(new FakeHttp({ [url(ECLN_FILE)]: { status: 400, text: 'vide' } })).newBuildPrices()).rejects.toThrow('ECLN');
   });
 
+  it('millésime annoncé mais pas publié : on lit le précédent', async () => {
+    const refused = { status: 400, json: { code: 400, message: 'Les données de ce millésime ne seront pas disponible avant 2026-12-30T07:45:00.000Z' } };
+    const metadata = { status: 206, json: { millesime: '2026-12', next_millesime_href: `${DIDO_BASE}/${SITADEL_FILE}?millesime=2026-11` } };
+    const http = new FakeHttp({
+      [`${url(SITADEL_FILE)}?COMM=eq:94080`]: refused,
+      [`${url(SITADEL_FILE)}?COMM=eq:94080&withColumnName=true&withColumnDescription=false&millesime=2026-11`]: {
+        text: '"ANNEE";"COMM";"TYPE_LGT";"LOG_AUT";"LOG_COM";"SDP_AUT";"SDP_COM"\n"2025";"94080";"Tous Logements";58;;3161;\n',
+      },
+      [`${DIDO_BASE}/${SITADEL_FILE}`]: metadata,
+      [url(ECLN_FILE)]: refused,
+      [`${DIDO_BASE}/${ECLN_FILE}`]: { status: 206, json: {} },
+    });
+    expect(await new Dido(http).housingPermits('94080')).toEqual([expect.objectContaining({ year: 2025, authorizedUnits: 58, startedUnits: null })]);
+    // Sans millésime précédent annoncé, la panne reste une panne.
+    await expect(new Dido(http).newBuildPrices()).rejects.toThrow('HTTP 400');
+  });
+
   it('cellules manquantes : chaînes vides', () => {
     expect(parseDidoCsv('"a";"b"\n"1"\n')).toEqual([{ A: '1', B: '' }]);
     expect(parseDidoCsv('')).toEqual([]);
