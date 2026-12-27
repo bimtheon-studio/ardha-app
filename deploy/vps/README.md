@@ -19,3 +19,15 @@ jeton : le dépôt est public et les images se construisent sur le serveur.
 
 `deploy/vps/backup.sh`, à lancer chaque nuit par cron. Il écrit sur le serveur : copier le dossier
 ailleurs, ou activer la sauvegarde de l'hébergeur. **Restauration non testée.**
+
+## Derrière le proxy Microsoft Entra
+
+Le proxy porte le certificat et l'authentification : on remplace Caddy par la variante
+`compose.proxy.yaml`, avec `ARDHA_DOMAIN` égal au nom public choisi dans Entra.
+
+```sh
+export COMPOSE_FILE=compose.yaml:compose.proxy.yaml
+deploy/vps/deploy.sh ardha-exemple.msappproxy.net
+```
+
+Ne pas ouvrir le port 80 de la machine au-delà du connecteur. **Non essayé de bout en bout.**

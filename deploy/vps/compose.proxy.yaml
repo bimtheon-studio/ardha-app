@@ -1,0 +1,11 @@
+# Variante derrière un proxy qui porte déjà le TLS (Microsoft Entra application proxy) :
+# pas de Caddy, l'application écoute en HTTP sur le réseau interne.
+# docker compose -f deploy/vps/compose.yaml -f deploy/vps/compose.proxy.yaml up -d --build
+# ARDHA_DOMAIN est alors le nom public servi par le proxy.
+services:
+  caddy:
+    profiles: ["tls"]
+  app:
+    ports: ["80:80"]
+    environment:
+      TRUST_PROXY: "1"
