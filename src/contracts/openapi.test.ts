@@ -29,6 +29,7 @@ describe('documentOpenApi', () => {
       '/api/studies/{id}/restore',
       '/api/studies/{id}/risks',
       '/api/studies/{id}/thumbnail',
+      '/api/studies/{id}/zoning',
       '/up',
     ]);
     const login = doc.paths['/api/auth/login']?.post as { responses: Record<string, unknown>; requestBody: unknown };

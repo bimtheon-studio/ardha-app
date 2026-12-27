@@ -37,6 +37,16 @@ describe('LiveHttp', () => {
     await expect(new LiveHttp({ fetch: timeouts, attempts: 1 }).get({ url: 'https://exemple.fr/a', timeoutMs: 5 })).rejects.toThrow('délai de 5 ms dépassé');
   });
 
+  it('interrompt la lecture dès que la taille dépasse la limite, sans réessayer', async () => {
+    const fetch = vi.fn(async () => ok('x'.repeat(100)));
+    const live = new LiveHttp({ fetch });
+    expect((await live.get({ url: 'https://exemple.fr/a', maxBytes: 100 })).body).toHaveLength(100);
+    await expect(live.get({ url: 'https://exemple.fr/a', maxBytes: 99 })).rejects.toMatchObject({ kind: 'invalid', message: expect.stringContaining('interrompue') });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const empty = new LiveHttp({ fetch: vi.fn(async () => new Response(null)) });
+    expect((await empty.get({ url: 'https://exemple.fr/a', maxBytes: 1 })).body).toHaveLength(0);
+  });
+
   it('utilise le fetch global par défaut', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ok('global')));
     expect((await new LiveHttp().get({ url: 'https://exemple.fr/' })).body.toString()).toBe('global');

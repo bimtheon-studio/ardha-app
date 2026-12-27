@@ -16,6 +16,9 @@ import { Hydrants } from './hydrants.ts';
 import { GeoDvf } from './dvf.ts';
 import { Dido } from './dido.ts';
 import { Insee } from './insee.ts';
+import { Gpu } from './gpu.ts';
+import { RegulationPdf } from './regulation.ts';
+import { RuleModel } from './rule-model.ts';
 
 @Module({
   providers: [
@@ -39,7 +42,10 @@ import { Insee } from './insee.ts';
     { provide: GeoDvf, inject: [Http], useFactory: (http: Http) => new GeoDvf(http) },
     { provide: Dido, inject: [Http], useFactory: (http: Http) => new Dido(http) },
     { provide: Insee, inject: [Http], useFactory: (http: Http) => new Insee(http) },
+    { provide: Gpu, inject: [Http], useFactory: (http: Http) => new Gpu(http) },
+    { provide: RegulationPdf, inject: [Http], useFactory: (http: Http) => new RegulationPdf(http) },
+    { provide: RuleModel, inject: [CONFIG], useFactory: (c: Config) => new RuleModel({ baseUrl: c.ARDHA_SOURCES === 'recorded' ? undefined : c.LLM_BASE_URL, model: c.LLM_MODEL, apiKey: c.LLM_API_KEY }) },
   ],
-  exports: [Http, Geocoding, Communes, Cadastre, Tiles, Georisques, FloodHeights, Elevation, Hydrants, GeoDvf, Dido, Insee],
+  exports: [Http, Geocoding, Communes, Cadastre, Tiles, Georisques, FloodHeights, Elevation, Hydrants, GeoDvf, Dido, Insee, Gpu, RegulationPdf, RuleModel],
 })
 export class SourcesModule {}
