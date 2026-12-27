@@ -9,3 +9,5 @@ services:
     ports: ["80:80"]
     environment:
       TRUST_PROXY: "1"
+      # Pour un essai par tunnel SSH avant publication : ARDHA_WEB_ORIGIN=http://localhost:8080
+      WEB_ORIGIN: ${ARDHA_WEB_ORIGIN:-https://${ARDHA_DOMAIN:?}}
