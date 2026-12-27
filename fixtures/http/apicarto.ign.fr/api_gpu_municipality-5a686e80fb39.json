@@ -1,0 +1,5 @@
+{
+  "url": "https://apicarto.ign.fr/api/gpu/municipality?insee=94046",
+  "status": 200,
+  "contentType": "application/json; charset=utf-8"
+}

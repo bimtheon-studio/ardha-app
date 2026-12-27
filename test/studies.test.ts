@@ -83,7 +83,7 @@ describe('créer une étude', () => {
     ]);
     expect(created.steps.map((s) => [s.key, s.state])).toEqual([
       ['parcels', 'done'],
-      ['urbanism', 'upcoming'],
+      ['urbanism', 'todo'],
       ['risks', 'todo'],
       ['land', 'todo'],
       ['feasibility', 'upcoming'],
