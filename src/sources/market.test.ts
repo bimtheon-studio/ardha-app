@@ -126,7 +126,7 @@ describe('DiDo, cas limites', () => {
 
   it('millésime annoncé mais pas publié : on lit le précédent', async () => {
     const refused = { status: 400, json: { code: 400, message: 'Les données de ce millésime ne seront pas disponible avant 2026-12-30T07:45:00.000Z' } };
-    const metadata = { status: 206, json: { millesime: '2026-12', next_millesime_href: `${DIDO_BASE}/${SITADEL_FILE}?millesime=2026-11` } };
+    const metadata = { status: 206, json: { millesime: '2026-12', next_millesime_href: `${DIDO_BASE}/${SITADEL_FILE}?datafileMillesime=2026-11` } };
     const http = new FakeHttp({
       [`${url(SITADEL_FILE)}?COMM=eq:94080`]: refused,
       [`${url(SITADEL_FILE)}?COMM=eq:94080&withColumnName=true&withColumnDescription=false&millesime=2026-11`]: {

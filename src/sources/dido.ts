@@ -61,10 +61,10 @@ export class Dido {
     return parseDidoCsv(body);
   }
 
-  /** Millésime précédent d'un fichier, tel que l'annoncent ses métadonnées (`next_millesime_href`). */
+  /** Millésime précédent, annoncé par les métadonnées (`next_millesime_href`, paramètre `datafileMillesime`). */
   private async previousVintage(file: string): Promise<string | null> {
     const r = await this.http.get({ url: `${DIDO_BASE}/${file}`, timeoutMs: 30_000 });
-    return /"next_millesime_href"\s*:\s*"[^"]*millesime=(\d{4}-\d{2})/.exec(r.body.toString('utf8'))?.[1] ?? null;
+    return /"next_millesime_href"\s*:\s*"[^"]*millesime=(\d{4}-\d{2})/i.exec(r.body.toString('utf8'))?.[1] ?? null;
   }
 
   /** Tout l'ECLN, tous départements et trimestres. */
