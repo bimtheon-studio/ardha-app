@@ -1,10 +1,10 @@
 // Rapport d'une étude (F-08), à remettre au client : terrain, urbanisme, risques, prix, faisabilité,
-// sources. La page s'imprime (« Enregistrer en PDF » du navigateur) ; la barre d'outils et la liste de
-// ce qui manque restent à l'écran. Une donnée absente est écrite comme telle, jamais remplacée.
+// sources. La page en est l'aperçu ; le PDF est fabriqué par le serveur. Une donnée absente est écrite
+// comme telle, jamais remplacée.
 import type { ReportGap, ReportSection, StudyReport } from '@contracts';
 import { FEASIBILITY_DEFAULTS, feasibilityOf, floodClassLabel, formatArea, RULE_THEME_LABELS, ZONE_FAMILY_LABELS } from '@domain';
-import { ArrowLeft, LoaderCircle, Printer } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { ArrowLeft, Download, LoaderCircle } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { EnvelopePlan, EnvelopeVolume } from '@/components/EnvelopeViews';
@@ -13,7 +13,7 @@ import { ParcelPlan } from '@/components/ParcelPlan';
 import { Button } from '@/components/ui/button';
 import { useMe } from '@/auth/session';
 import { formatDate } from '@/lib/dates';
-import { analysesToRun, useCompleteReport, useStudyReport } from '@/studies/report-api';
+import { analysesToRun, useCompleteReport, useDownloadReport, useStudyReport } from '@/studies/report-api';
 
 const euros = (v: number) => `${Math.round(v).toLocaleString('fr-FR')} €`;
 const m2 = (v: number) => `${Math.round(v).toLocaleString('fr-FR')} m²`;
@@ -34,7 +34,7 @@ function known<T>(of: { status: 'ok'; data: T } | { status: 'unavailable'; error
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="space-y-3">
-      <h2 className="eyebrow break-after-avoid border-b border-foreground pb-1 text-primary">{title}</h2>
+      <h2 className="eyebrow border-b border-foreground pb-1 text-primary">{title}</h2>
       {children}
     </section>
   );
@@ -45,7 +45,7 @@ function Missing({ gaps, section }: { gaps: ReportGap[]; section: ReportSection 
   const own = gaps.filter((g) => g.section === section);
   if (own.length === 0) return null;
   return (
-    <ul role="note" aria-label="Données manquantes" className="break-inside-avoid border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-900">
+    <ul role="note" aria-label="Données manquantes" className="border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-900">
       {own.map((g) => (
         <li key={g.text}>{g.text}</li>
       ))}
@@ -55,7 +55,7 @@ function Missing({ gaps, section }: { gaps: ReportGap[]; section: ReportSection 
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="grid break-inside-avoid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-4 gap-y-1 text-sm">
+    <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-4 gap-y-1 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-muted-foreground">{label}</dt>
@@ -114,7 +114,7 @@ function Urbanism({ report }: { report: StudyReport }) {
         ))}
       {r?.zones.map((z) => (
         <div key={z.key} className="space-y-1 text-sm">
-          <p className="break-after-avoid font-semibold">
+          <p className="font-semibold">
             Zone {z.label}
             {z.family && ` · ${ZONE_FAMILY_LABELS[z.family]}`} · {m2(z.areaM2)}
           </p>
@@ -162,7 +162,7 @@ function Risks({ report }: { report: StudyReport }) {
       {report.risks.axes && <Rows rows={report.risks.axes.map((a) => [a.label, a.detail ? `${a.state} · ${a.detail}` : a.state])} />}
       {r && (
         <>
-          <table className="w-full break-inside-avoid text-sm">
+          <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr>
                 <th className="py-1 font-medium">Parcelle</th>
@@ -206,7 +206,7 @@ function Market({ report }: { report: StudyReport }) {
             Ventes enregistrées (DVF) dans un rayon de {meters(r.radiusM)}, médianes des 12 mois
             {dvf.horizon && ` jusqu’au ${dvf.horizon.split('-').reverse().join('/')}`}.
           </p>
-          <table className="w-full break-inside-avoid text-sm">
+          <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr>
                 <th className="py-1 font-medium">Bien</th>
@@ -276,12 +276,12 @@ function Feasibility({ report, money }: { report: StudyReport; money: boolean })
           ['Surface habitable estimée', `${m2(balance.habitableArea)} (${percent(inputs.habitableRatio)} du plancher)`],
         ]}
       />
-      <div className="grid break-inside-avoid gap-3 sm:grid-cols-2 print:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <EnvelopePlan envelope={envelope} />
         <EnvelopeVolume envelope={envelope} />
       </div>
       {money && (
-        <div className="break-inside-avoid space-y-2">
+        <div className="space-y-2">
           <p className="text-lg font-semibold">Prix de terrain maximal : {euros(balance.maxLandPrice)}</p>
           <Rows
             rows={[
@@ -338,19 +338,9 @@ export function ReportPage() {
   const id = useParams().id!;
   const report = useStudyReport(id);
   const complete = useCompleteReport(id);
+  const download = useDownloadReport(id);
   const me = useMe();
   const [money, setMoney] = useState(true);
-  const name = report.data?.study.name;
-
-  // Nom proposé par le navigateur pour le PDF.
-  useEffect(() => {
-    if (!name) return;
-    const before = document.title;
-    document.title = `Rapport - ${name}`;
-    return () => {
-      document.title = before;
-    };
-  }, [name]);
 
   if (report.isError) {
     return (
@@ -370,8 +360,8 @@ export function ReportPage() {
   const runnable = r.study.deletedAt === null && analysesToRun(r.gaps).size > 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 print:max-w-none print:p-0">
-      <div className="space-y-4 print:hidden">
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+      <div className="space-y-4">
         <Link to={`/studies/${id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" /> Retour à l’étude
         </Link>
@@ -401,14 +391,15 @@ export function ReportPage() {
           </p>
         )}
         <div className="flex flex-wrap items-center gap-4">
-          <Button disabled={computing} onClick={() => window.print()}>
-            <Printer /> Imprimer ou enregistrer en PDF
+          <Button disabled={computing || download.isPending} onClick={() => download.mutate(money)}>
+            {download.isPending ? <LoaderCircle className="animate-spin" /> : <Download />} Télécharger le PDF
           </Button>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={money} onChange={(e) => setMoney(e.target.checked)} />
             Montrer le bilan financier
           </label>
         </div>
+        {download.error && <p role="alert">{download.error.message}</p>}
       </div>
 
       <article className="space-y-6">

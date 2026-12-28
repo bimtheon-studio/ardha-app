@@ -1,8 +1,11 @@
 // Rapport en ligne de commande (F-08) : ce qui manque d'abord, puis les analyses qui peuvent être remises.
-import { Command } from 'nest-commander';
+import { writeFile } from 'node:fs/promises';
+
+import { Command, CommandRunner, Option } from 'nest-commander';
 
 import type { StudyReport } from '../contracts/index.ts';
 import { feasibilityOf } from '../domain/index.ts';
+import { reportPdf } from '../exports/report-pdf.ts';
 import { ReportService } from '../studies/report.service.ts';
 import type { Actor } from '../studies/studies.service.ts';
 import { JsonCommand, type JsonOption, print } from './geo.commands.ts';
@@ -40,4 +43,22 @@ export class ReportShowCommand extends JsonCommand {
   }
 }
 
-export const REPORT_COMMANDS = [ReportShowCommand];
+@Command({ name: 'report:pdf', arguments: '<study> <file>', description: 'Écrit le rapport d’une étude en PDF' })
+export class ReportPdfCommand extends CommandRunner {
+  constructor(private readonly report: ReportService) {
+    super();
+  }
+
+  @Option({ flags: '--no-balance', description: 'Sans le bilan financier' })
+  noBalance(): boolean {
+    return false;
+  }
+
+  async run([id, file]: string[], options: { noBalance?: boolean; balance?: boolean }): Promise<void> {
+    const pdf = await reportPdf(await this.report.get(CLI, id!), { author: null, balance: options.balance !== false && options.noBalance !== false, now: new Date() });
+    await writeFile(file!, pdf);
+    console.log(`PDF écrit : ${file} (${Math.round(pdf.length / 1024)} Ko)`);
+  }
+}
+
+export const REPORT_COMMANDS = [ReportShowCommand, ReportPdfCommand];

@@ -45,4 +45,16 @@ export const reportRoutes = {
     status: 200,
     authenticated: true,
   }),
+  studyReportPdf: route({
+    method: 'GET',
+    path: '/api/studies/:id/report.pdf',
+    summary: 'Rapport de l’étude en PDF, fabriqué par le worker ; `balance=0` retire le bilan financier',
+    body: undefined,
+    params: z.object({ id: z.uuid('Étude inconnue.') }),
+    query: z.object({ balance: z.enum(['0', '1']).optional() }),
+    response: undefined,
+    produces: 'application/pdf',
+    status: 200,
+    authenticated: true,
+  }),
 };

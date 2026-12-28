@@ -136,8 +136,6 @@ const api = (first: StudyReport, extra = {}) => fakeApi({ 'GET /api/auth/me': { 
 describe('page Rapport', () => {
   it('rassemble terrain, urbanisme, risques, prix et faisabilité, et dit ce qui manque', async () => {
     api(full);
-    const print = vi.fn();
-    vi.stubGlobal('print', print);
     const user = userEvent.setup();
     renderAt(`/studies/${ID}/report`);
     const urbanism = await screen.findByRole('region', { name: 'Urbanisme' });
@@ -154,9 +152,47 @@ describe('page Rapport', () => {
     await user.click(screen.getByLabelText('Montrer le bilan financier'));
     expect(feasibility.textContent).not.toContain('Prix de terrain maximal');
     expect(feasibility.textContent).toContain('Surface de plancher');
-    await user.click(screen.getByRole('button', { name: /Imprimer/ }));
-    expect(print).toHaveBeenCalled();
-    expect(document.title).toBe('Rapport - Terrain d’essai');
+  });
+
+  it('télécharge le PDF fabriqué par le serveur, sans le bilan si on l’a masqué, et dit s’il échoue', async () => {
+    api(full);
+    const answers = fetch;
+    const asked: string[] = [];
+    let ok = true;
+    let disposition = "attachment; filename=\"x.pdf\"; filename*=UTF-8''Rapport%20-%20essai.pdf";
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (!url.includes('report.pdf')) return answers(input, init);
+      asked.push(url);
+      return Promise.resolve(
+        ok
+          ? new Response('%PDF', { headers: { 'Content-Disposition': disposition } })
+          : new Response(JSON.stringify({ message: 'Le PDF n’a pas pu être fabriqué.' }), { status: 503 }),
+      );
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:pdf');
+    URL.revokeObjectURL = vi.fn();
+    const names: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    const user = userEvent.setup();
+    renderAt(`/studies/${ID}/report`);
+    const button = await screen.findByRole('button', { name: 'Télécharger le PDF' });
+    await user.click(button);
+    await waitFor(() => expect(names).toEqual(['Rapport - essai.pdf']));
+    disposition = 'attachment; filename="Rapport - simple.pdf"';
+    await user.click(button);
+    await waitFor(() => expect(names).toHaveLength(2));
+    disposition = '';
+    await user.click(button);
+    await waitFor(() => expect(names.slice(1)).toEqual(['Rapport - simple.pdf', 'Rapport.pdf']));
+    await user.click(screen.getByLabelText('Montrer le bilan financier'));
+    ok = false;
+    await user.click(button);
+    expect((await screen.findByRole('alert')).textContent).toContain('n’a pas pu être fabriqué');
+    expect(asked.map((u) => u.split('?')[1])).toEqual(['balance=1', 'balance=1', 'balance=1', 'balance=0']);
+    click.mockRestore();
   });
 
   it('écrit les cas moins courants sans les embellir : valeurs absentes, classes de crue, ventes rares', async () => {
@@ -233,7 +269,7 @@ describe('page Rapport', () => {
     expect(screen.queryByRole('region', { name: 'Avant de remettre ce rapport' })).toBeNull();
   });
 
-  it('prix sans réponse, calcul en cours, étude à la corbeille : rien à lancer ni à imprimer trop tôt', async () => {
+  it('prix sans réponse, calcul en cours, étude à la corbeille : rien à lancer ni à télécharger trop tôt', async () => {
     api({
       ...full,
       study: { ...study, deletedAt: '2026-10-02T10:00:00Z' },
@@ -241,7 +277,7 @@ describe('page Rapport', () => {
       gaps: [{ section: 'urbanism', kind: 'computing', text: 'Urbanisme : calcul en cours.' }],
     });
     renderAt(`/studies/${ID}/report`);
-    expect(await screen.findByRole('button', { name: /Imprimer/ })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: /Télécharger/ })).toBeDisabled();
     expect(screen.getByRole('status').textContent).toContain('Calcul en cours');
     expect(screen.queryByRole('button', { name: 'Lancer les analyses incomplètes' })).toBeNull();
     expect(screen.getByRole('region', { name: 'Prix du marché' }).textContent).not.toContain('Médiane');

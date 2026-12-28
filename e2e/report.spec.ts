@@ -1,10 +1,12 @@
 // Rapport (F-08) de bout en bout, dans Chromium : on part d'une étude neuve, on lance les analyses
-// depuis le rapport, on saisit la faisabilité, et le document s'imprime sans la barre d'outils.
+// depuis le rapport, on saisit la faisabilité, et le PDF se télécharge, fabriqué par le worker.
+import { readFile } from 'node:fs/promises';
+
 import { expect, test } from '@playwright/test';
 
 import { offlineTiles, signUp } from './helpers.ts';
 
-test('rapport de Maisons-Alfort AY96 + AY97 : manques, analyses, faisabilité, impression', async ({ page }) => {
+test('rapport de Maisons-Alfort AY96 + AY97 : manques, analyses, faisabilité, PDF', async ({ page }) => {
   test.setTimeout(60_000);
   await offlineTiles(page);
   await signUp(page);
@@ -30,11 +32,13 @@ test('rapport de Maisons-Alfort AY96 + AY97 : manques, analyses, faisabilité, i
   await expect(page.getByRole('region', { name: 'Faisabilité' })).toContainText('Prix de terrain maximal');
   await page.screenshot({ path: test.info().outputPath('rapport.png'), fullPage: true });
 
-  await page.emulateMedia({ media: 'print' });
-  await expect(page.getByRole('button', { name: /Imprimer/ })).toBeHidden();
-  await expect(page.getByRole('navigation')).toBeHidden();
-  await page.pdf({ path: test.info().outputPath('rapport.pdf'), format: 'A4' });
-  await page.emulateMedia({ media: 'screen' });
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Télécharger le PDF' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^Rapport - .+\.pdf$/);
+  const file = test.info().outputPath('rapport.pdf');
+  await download.saveAs(file);
+  expect((await readFile(file)).subarray(0, 5).toString()).toBe('%PDF-');
 
   // Sur mobile, sans défilement horizontal.
   await page.setViewportSize({ width: 375, height: 800 });
