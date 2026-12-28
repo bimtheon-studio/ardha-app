@@ -25,6 +25,7 @@ import { StudiesModule } from '../studies/studies.module.ts';
 import { StudiesController } from './studies.controller.ts';
 import { MarketController } from './market.controller.ts';
 import { FeasibilityController } from './feasibility.controller.ts';
+import { ReportController } from './report.controller.ts';
 import { ZoningController } from './zoning.controller.ts';
 import { RisksController } from './risks.controller.ts';
 
@@ -51,7 +52,7 @@ export class ApiModule implements NestModule {
           }),
         }),
       ],
-      controllers: [AuthController, GeoController, StudiesController, RisksController, MarketController, ZoningController, FeasibilityController, SystemController],
+      controllers: [AuthController, GeoController, StudiesController, RisksController, MarketController, ZoningController, FeasibilityController, ReportController, SystemController],
       providers: [
         { provide: APP_GUARD, useClass: SessionGuard },
         { provide: APP_FILTER, useClass: ErrorFilter },

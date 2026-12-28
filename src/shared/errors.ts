@@ -20,6 +20,7 @@ export const ERRORS = {
   'parcel-would-split': { status: 400, message: 'Retirer cette parcelle couperait la sélection en deux : retirez d’abord celles d’un côté.' },
   'unknown-address': { status: 400, message: 'Cette adresse n’est pas rattachée aux parcelles de l’étude.' },
   'area-too-large': { status: 400, message: 'Zone trop étendue : rapprochez-vous pour afficher les parcelles.' },
+  'export-unavailable': { status: 503, message: 'Le PDF n’a pas pu être fabriqué. Réessayez dans un instant.' },
   'lookup-unavailable': {
     status: 503,
     message: 'La recherche est momentanément indisponible. Réessayez dans un instant.',

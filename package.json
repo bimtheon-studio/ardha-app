@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1143.0",
+    "@expo-google-fonts/inter-tight": "0.4.2",
     "@nestjs/bullmq": "12.0.0",
     "@nestjs/common": "12.1.1",
     "@nestjs/core": "12.1.1",
@@ -46,6 +47,7 @@
     "nest-commander": "3.21.0",
     "nestjs-pino": "5.2.1",
     "pdfjs-dist": "^6.5.438",
+    "pdfkit": "0.21.0",
     "pg": "8.23.0",
     "pino": "10.3.1",
     "pino-http": "11.0.0",
@@ -63,6 +65,7 @@
     "@types/cookie-parser": "1.4.10",
     "@types/express": "5.0.6",
     "@types/node": "26.6.3",
+    "@types/pdfkit": "0.17.7",
     "@types/pg": "8.23.1",
     "@types/supertest": "7.2.1",
     "@vitest/coverage-v8": "5.0.2",

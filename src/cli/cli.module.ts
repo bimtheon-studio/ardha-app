@@ -24,6 +24,7 @@ import { STUDY_COMMANDS } from './study.commands.ts';
 import { MARKET_COMMANDS } from './market.commands.ts';
 import { FEASIBILITY_COMMANDS } from './feasibility.commands.ts';
 import { ZONING_COMMANDS } from './zoning.commands.ts';
+import { REPORT_COMMANDS } from './report.commands.ts';
 import { RISK_COMMANDS } from './risk.commands.ts';
 import { FilesModule } from '../shared/files.ts';
 import { StudiesModule } from '../studies/studies.module.ts';
@@ -60,6 +61,7 @@ export class CliModule {
         ...MARKET_COMMANDS,
         ...ZONING_COMMANDS,
         ...FEASIBILITY_COMMANDS,
+        ...REPORT_COMMANDS,
       ],
     };
   }

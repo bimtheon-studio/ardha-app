@@ -19,6 +19,7 @@ const RisksPage = lazy(() => import('@/pages/RisksPage').then((m) => ({ default:
 const MarketPage = lazy(() => import('@/pages/MarketPage').then((m) => ({ default: m.MarketPage })));
 const ZoningPage = lazy(() => import('@/pages/ZoningPage').then((m) => ({ default: m.ZoningPage })));
 const FeasibilityPage = lazy(() => import('@/pages/FeasibilityPage').then((m) => ({ default: m.FeasibilityPage })));
+const ReportPage = lazy(() => import('@/pages/ReportPage').then((m) => ({ default: m.ReportPage })));
 const TrashPage = lazy(() => import('@/pages/TrashPage').then((m) => ({ default: m.TrashPage })));
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })));
 
@@ -48,6 +49,7 @@ export function AppRoutes() {
           <Route path="studies/:id/market" element={<MarketPage />} />
           <Route path="studies/:id/urbanism" element={<ZoningPage />} />
           <Route path="studies/:id/feasibility" element={<FeasibilityPage />} />
+          <Route path="studies/:id/report" element={<ReportPage />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

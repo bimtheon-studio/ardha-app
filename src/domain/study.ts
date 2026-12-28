@@ -106,6 +106,9 @@ export function studySteps(study: { parcelCount: number; risks?: 'done' | 'todo'
     if (s.key === 'risks' && study.risks) return { ...s, state: study.risks, lot: null };
     if (s.key === 'land' && study.market) return { ...s, state: study.market, lot: null };
     if (s.key === 'feasibility' && study.feasibility) return { ...s, state: study.feasibility, lot: null };
+    // Le rapport (F-08) est toujours ouvrable ; il est « fait » quand rien ne lui manque côté analyses.
+    const analyses = [study.zoning, study.risks, study.market, study.feasibility];
+    if (s.key === 'report' && analyses.every((a) => a !== undefined)) return { ...s, state: analyses.every((a) => a === 'done') ? 'done' : 'todo', lot: null };
     return { ...s, state: 'upcoming' };
   });
 }

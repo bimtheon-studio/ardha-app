@@ -87,7 +87,7 @@ describe('créer une étude', () => {
       ['risks', 'todo'],
       ['land', 'todo'],
       ['feasibility', 'todo'],
-      ['report', 'upcoming'],
+      ['report', 'todo'],
     ]);
 
     const s = await waitFor(created.id, settled);

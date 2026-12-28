@@ -27,6 +27,7 @@ describe('documentOpenApi', () => {
       '/api/studies/{id}/market',
       '/api/studies/{id}/market/sales',
       '/api/studies/{id}/parcels/{parcelId}',
+      '/api/studies/{id}/report', '/api/studies/{id}/report.pdf',
       '/api/studies/{id}/restore',
       '/api/studies/{id}/risks',
       '/api/studies/{id}/thumbnail',
