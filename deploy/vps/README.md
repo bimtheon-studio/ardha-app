@@ -37,3 +37,15 @@ deploy/vps/deploy.sh ardha-exemple.msappproxy.net
 ```
 
 Ne pas ouvrir le port 80 de la machine au-delà du connecteur. **Non essayé de bout en bout.**
+
+## Lecture des règles du PLU (facultative)
+
+Trois lignes dans `deploy/vps/.env`, sur le serveur, puis `./deploy.sh` :
+
+```
+LLM_BASE_URL=https://<ressource>.openai.azure.com/openai/v1
+LLM_MODEL=<nom du déploiement Azure>
+LLM_API_KEY=<clé, collée à la main : jamais dans git>
+```
+
+Seul le texte du règlement, public, est envoyé au modèle. Les études déjà calculées sont à relancer.

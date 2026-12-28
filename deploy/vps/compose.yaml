@@ -22,6 +22,10 @@ services:
       WEB_ORIGIN: https://${ARDHA_DOMAIN:?}
       # Communes de référence semées si la base est vide.
       ARDHA_SEED_ON_BOOT: "${ARDHA_SEED_ON_BOOT:-false}"
+      # Lecture des règles du PLU par un modèle de langage, facultative : vide, rien n'est appelé.
+      LLM_BASE_URL: "${LLM_BASE_URL:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
     volumes: ["storage:/storage"]
     # Sans ce contrôle, `deploy.sh` annoncerait un succès alors que l'application redémarre en boucle.
     healthcheck:
