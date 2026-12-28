@@ -122,6 +122,18 @@
   }
 }
 
+/* Impression (rapport, F-08) : fond blanc, couleurs des dessins conservées. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background-color: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
 /* Carte (F-01) : fond estompé (#23) ; les parcelles non sélectionnées s'effacent aussi (MapView). */
 .map-muted .leaflet-tile-pane {
   filter: grayscale(1) contrast(0.78) brightness(1.18);

@@ -1,7 +1,7 @@
 // Dessins de la faisabilité (F-07), en SVG : le plan du terrain, où l'on désigne la voie, et le volume
 // constructible en perspective, que l'on fait tourner.
 import type { Envelope } from '@domain';
-import { useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 
 type P3 = [number, number, number];
 
@@ -12,7 +12,7 @@ function frame(points: [number, number][], pad: number) {
   return `${x} ${y} ${Math.max(...xs) - x + pad} ${Math.max(...ys) - y + pad}`;
 }
 
-export function EnvelopePlan({ envelope, onToggle }: { envelope: Envelope; onToggle: (edge: number) => void }) {
+export function EnvelopePlan({ envelope, onToggle }: { envelope: Envelope; onToggle?: (edge: number) => void }) {
   // Le nord en haut : l'axe vertical du SVG descend.
   const flip = ([x, y]: readonly [number, number]): [number, number] => [x, -y];
   const corners = envelope.edges.flat().map((p) => flip(p));
@@ -27,18 +27,20 @@ export function EnvelopePlan({ envelope, onToggle }: { envelope: Envelope; onTog
         return (
           <g
             key={i}
-            role="button"
-            tabIndex={0}
-            aria-label={`Limite ${i + 1}`}
-            aria-pressed={street}
-            className="cursor-pointer"
-            onClick={() => onToggle(i)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onToggle(i);
-              }
-            }}
+            {...(onToggle && {
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': `Limite ${i + 1}`,
+              'aria-pressed': street,
+              className: 'cursor-pointer',
+              onClick: () => onToggle(i),
+              onKeyDown: (e: KeyboardEvent) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onToggle(i);
+                }
+              },
+            })}
           >
             <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={10} vectorEffect="non-scaling-stroke" />
             <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className={street ? 'stroke-primary' : 'stroke-foreground'} strokeWidth={street ? 5 : 1.5} vectorEffect="non-scaling-stroke" />
@@ -85,7 +87,7 @@ export function EnvelopeVolume({ envelope }: { envelope: Envelope }) {
           <polygon key={i} points={f.points.map((p) => p.join(',')).join(' ')} style={{ fill: `color-mix(in srgb, var(--color-primary) ${f.strength}%, white)` }} />
         ))}
       </svg>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 text-sm print:hidden">
         Tourner
         <input type="range" min={0} max={359} value={angle} onChange={(e) => setAngle(Number(e.target.value))} className="flex-1" />
       </label>

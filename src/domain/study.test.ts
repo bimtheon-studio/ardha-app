@@ -76,6 +76,7 @@ describe('principalCommune', () => {
 
   it('chaque étape livrée prend l’état de son analyse ou de sa saisie', () => {
     const steps = studySteps({ parcelCount: 1, zoning: 'done', risks: 'todo', market: 'done', feasibility: 'todo' });
-    expect(steps.map((s) => s.state)).toEqual(['done', 'done', 'todo', 'done', 'todo', 'upcoming']);
+    expect(steps.map((s) => s.state)).toEqual(['done', 'done', 'todo', 'done', 'todo', 'todo']);
+    expect(studySteps({ parcelCount: 1, zoning: 'done', risks: 'done', market: 'done', feasibility: 'done' }).at(-1)).toMatchObject({ key: 'report', state: 'done', lot: null });
   });
 });

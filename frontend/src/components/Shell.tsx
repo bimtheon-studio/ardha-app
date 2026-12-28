@@ -32,7 +32,7 @@ export function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex h-14 items-center justify-between border-b bg-card px-4">
+      <header className="flex h-14 items-center justify-between border-b bg-card px-4 print:hidden">
         <nav className="flex items-center gap-6">
           <Link to="/" className="text-lg font-extrabold tracking-tight text-primary">
             Ardha
