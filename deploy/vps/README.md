@@ -18,7 +18,13 @@ jeton : le dépôt est public et les images se construisent sur le serveur.
 ## Sauvegarder
 
 `deploy/vps/backup.sh`, à lancer chaque nuit par cron. Il écrit sur le serveur : copier le dossier
-ailleurs, ou activer la sauvegarde de l'hébergeur. **Restauration non testée.**
+ailleurs, ou activer la sauvegarde de l'hébergeur.
+
+## Restaurer
+
+`deploy/vps/restore.sh <base-….dump> <fichiers-….tar.gz>` remplace la base et les fichiers par ceux de
+la sauvegarde, après confirmation. Essayé le 28/12/2026 sur une pile de test (base de 69 853
+parcelles), sans les images construites pour le serveur.
 
 ## Derrière le proxy Microsoft Entra
 
