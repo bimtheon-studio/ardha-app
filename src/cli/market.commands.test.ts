@@ -34,7 +34,7 @@ describe('describeMarket', () => {
       'Analyse de marché : prête, rayon 1000 m',
       '  Centre 6.17, 49.11, rayon 500 m — non couvert par DVF',
       '  DVF : indisponible (HTTP 503)',
-      '  Neuf (ECLN) : indisponible (HTTP 503)',
+      '  Neuf (ECLN, chiffres du département entier) : indisponible (HTTP 503)',
       '  Sitadel : indisponible (HTTP 503)',
       '  Indices : indisponible (HTTP 503)',
     ]);
@@ -52,11 +52,11 @@ describe('describeMarket', () => {
       },
     });
     expect(empty).toContain('  DVF : 0 vente(s) comparable(s) sur 0, du — au — ; millésimes ');
-    expect(empty.replace(/\u202f/g, ' ')).toContain('  Neuf (ECLN) : 2026-T2 individuel 4 000 €/m²');
+    expect(empty.replace(/\u202f/g, ' ')).toContain('  Neuf (ECLN, chiffres du département entier) : 2026-T2 individuel 4 000 €/m²');
     expect(empty).toContain('  Sitadel : 2025 0 autorisé(s)/0 commencé(s)');
     expect(empty).toContain('  Indices : ICC 2 103 (2026-Q2, -0,5 % sur un an)'.replace(' 103', '\u202f103'));
     const none = describeMarket({ ...base, status: 'ready', progress: [], result: { ...result, newBuild: { status: 'ok', data: { department: '971', quarters: [] } }, permits: { status: 'ok', data: { communeCode: '97101', communeName: null, asOf: '2026-10-02T10:00:00.000Z', rows: [] } } } });
-    expect(none).toContain('  Neuf (ECLN) : aucun prix publié (971)');
+    expect(none).toContain('  Neuf (ECLN, chiffres du département entier) : aucun prix publié (971)');
     expect(none).toContain('  Sitadel : aucun');
   });
 });

@@ -1,5 +1,6 @@
 // Ce qui manque au rapport d'une étude (F-08) : une source muette, une analyse absente ou périmée se
 // disent ; elles ne se remplacent jamais par une valeur.
+import { constructibilityWarnings } from '../domain/index.ts';
 import type { ReportGap, ReportSection, StudyFeasibility, StudyMarket, StudyRisks, StudyZoning } from '../contracts/index.ts';
 
 type Analysis = Pick<StudyZoning | StudyRisks | StudyMarket, 'status' | 'stale'>;
@@ -41,6 +42,7 @@ function zoningGaps(z: StudyZoning): ReportGap[] {
     ['Documents d’urbanisme', r.documents],
   ]);
   const unread = r.zones.filter((zone) => !zone.rules?.items.length).map((zone) => zone.label);
+  gaps.push(...constructibilityWarnings(r.zones, r.communes).map((text): ReportGap => ({ section: 'urbanism', kind: 'manual', text })));
   if (unread.length > 0) gaps.push({ section: 'urbanism', kind: 'manual', text: `Règles chiffrées non lues pour la zone ${unread.join(', ')} : à relever dans le règlement.` });
   return gaps;
 }

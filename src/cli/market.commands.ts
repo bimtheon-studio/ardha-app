@@ -56,7 +56,7 @@ export function describeMarket(r: StudyMarket): string {
   );
   if (res.dvf.status === 'ok') lines.push(...describeIndicators(res.dvf.data.indicators));
   lines.push(
-    `  Neuf (ECLN) : ${value(res.newBuild, (n) => n.quarters.filter((q) => q.housingType !== 'all' && q.pricePerM2).map((q) => `${q.quarter} ${q.housingType === 'collective' ? 'collectif' : 'individuel'} ${perM2(q.pricePerM2!)}`).join(', ') || `aucun prix publié (${n.department})`)}`,
+    `  Neuf (ECLN, chiffres du département entier) : ${value(res.newBuild, (n) => n.quarters.filter((q) => q.housingType !== 'all' && q.pricePerM2).map((q) => `${q.quarter} ${q.housingType === 'collective' ? 'collectif' : 'individuel'} ${perM2(q.pricePerM2!)}`).join(', ') || `aucun prix publié (${n.department})`)}`,
   );
   lines.push(
     `  Sitadel : ${value(res.permits, (p) => p.rows.filter((x) => x.housingType === 'all').map((x) => `${x.year} ${x.authorizedUnits ?? 0} autorisé(s)/${x.startedUnits ?? 0} commencé(s)`).join(', ') || 'aucun')}`,

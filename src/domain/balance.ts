@@ -37,6 +37,11 @@ export interface Balance {
   maxLandPrice: number;
 }
 
+/** Phrase qui accompagne un prix de terrain négatif, pour qu'il ne se lise pas comme un prix. */
+export function balanceWarning({ maxLandPrice }: Pick<Balance, 'maxLandPrice'>): string | null {
+  return maxLandPrice < 0 ? 'La marge visée n’est pas atteinte, même avec un terrain gratuit : hypothèses à revoir.' : null;
+}
+
 export function balanceOf(i: BalanceInputs): Balance {
   const habitableArea = i.floorArea * i.habitableRatio;
   const revenue = (habitableArea * i.salePriceInclVat) / (1 + i.salesVatRate);
