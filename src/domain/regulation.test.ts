@@ -6,6 +6,13 @@ import { chapterFor, zoneChapters } from './regulation.ts';
 const cover = (...title: string[]) => ['PLAN LOCAL D’URBANISME INTERCOMMUNAL', '5. RÈGLEMENT ÉCRIT', ...title, 'Établissement Public Territorial'].join('\n');
 
 describe('chapitres du règlement', () => {
+  it('reconnaît « 7. LA ZONE A », comme dans le PLUi de Chinon Vienne et Loire', () => {
+    expect(zoneChapters(['7. LA ZONE A\nCaractère de la zone', '8. LA ZONE N\n'])).toEqual([
+      { code: 'A', page: 1 },
+      { code: 'N', page: 2 },
+    ]);
+  });
+
   it('lit les pages de garde, titre sur une ou deux lignes, et ignore le sommaire', () => {
     const pages = [
       'De 5.2 à 5.11. –règlements de zone :\n  5.2.    Zone urbaine de centralités « UA »\n  5.3.    Zone urbaine mixte « UB »',

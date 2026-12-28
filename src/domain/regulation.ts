@@ -13,8 +13,8 @@ const DASHED = new RegExp(`(?:^|\\n)\\s*ZONE\\s+([0-9]?(?:AU|U|A|N)[A-Za-z0-9]{0
 const CODE = '([0-9]?(?:AU|U|A|N)[A-Za-z0-9]{0,4})';
 // « 5.2. ZONE URBAINE DE CENTRALITÉS « UA » » : le code entre guillemets, après le mot « zone ».
 const QUOTED = new RegExp(`(?:^|\\n)\\s*(?:[\\d.]+\\s*)?(?:[Rr][ÈèEe][Gg][Ll][Ee][Mm][Ee][Nn][Tt][^\\n]{0,40}?)?(?:ZONE|Zone)S?\\b[^«.]{0,90}«\\s*${CODE}\\s*»`, 'g');
-// « 1.2 Dispositions applicables à la zone UE », ou « ZONE UA » seul sur sa ligne.
-const PLAIN = new RegExp(`(?:^|\\n)\\s*(?:[\\d.]+\\s*)?(?:(?:CHAPITRE|Chapitre|TITRE|Titre)[^\\n]{0,20}?)?(?:(?:DISPOSITIONS|Dispositions)[^\\n]{0,40}?(?:ZONE|[Zz]one)|ZONE|Zone)\\s+${CODE}[ \\t]*(?=\\n|$)`, 'g');
+// « 1.2 Dispositions applicables à la zone UE », ou « ZONE UA » (« 7. LA ZONE A ») seul sur sa ligne.
+const PLAIN = new RegExp(`(?:^|\\n)\\s*(?:[\\d.]+\\s*)?(?:(?:CHAPITRE|Chapitre|TITRE|Titre)[^\\n]{0,20}?)?(?:(?:DISPOSITIONS|Dispositions)[^\\n]{0,40}?(?:ZONE|[Zz]one)|(?:LA[ \\t]+)?ZONE|Zone)\\s+${CODE}[ \\t]*(?=\\n|$)`, 'g');
 // Titre courant « … (37) - Zone UA », et « Définition de la zone : la zone UM … » des fiches de zone.
 const RUNNING = new RegExp(`[–—-][ \\t]*Zone[ \\t]+${CODE}[ \\t]*(?=\\n|$)`, 'g');
 const DEFINITION = new RegExp(`Définition de la zone\\s*:\\s*la zone\\s+${CODE}\\b`, 'g');
