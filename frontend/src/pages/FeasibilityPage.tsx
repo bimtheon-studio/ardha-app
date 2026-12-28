@@ -1,7 +1,7 @@
 // Faisabilité d'une étude (F-07) : les règles et les prix saisis donnent le volume constructible, le
 // bilan et le prix de terrain maximal. Aucune règle d'urbanisme ni aucun prix n'est supposé.
 import { FeasibilityInputsSchema, type StudyFeasibility } from '@contracts';
-import { FEASIBILITY_DEFAULTS, type FeasibilityInputs, feasibilityOf, RULE_THEME_LABELS, type Surface } from '@domain';
+import { balanceWarning, constructibilityWarnings, FEASIBILITY_DEFAULTS, type FeasibilityInputs, feasibilityOf, RULE_THEME_LABELS, type Surface } from '@domain';
 import { ArrowLeft } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -86,6 +86,7 @@ function Form({ id, saved, parcels }: { id: string; saved: StudyFeasibility; par
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const result = useMemo(() => (parsed.data ? feasibilityOf(parcels, parsed.data) : null), [key, parcels]);
   const rules = zoning.data?.result?.zones.flatMap((z) => (z.rules?.items ?? []).map((r) => ({ zone: z.label, url: z.rules!.url, ...r }))) ?? [];
+  const warnings = zoning.data?.result ? constructibilityWarnings(zoning.data.result.zones, zoning.data.result.communes) : [];
 
   const toggle = (edge: number) => {
     const current = street ?? result!.envelope.streetEdges;
@@ -137,10 +138,16 @@ function Form({ id, saved, parcels }: { id: string; saved: StudyFeasibility; par
       </form>
 
       <div className="space-y-4">
+        {warnings.map((w) => (
+          <p key={w} role="alert" className="border p-2 text-sm text-orange-800">
+            {w}
+          </p>
+        ))}
         {result ? (
           <>
             <section aria-label="Bilan" className="space-y-1 border p-3 text-sm">
               <p className="text-lg font-semibold">Prix de terrain maximal : {euros(result.balance.maxLandPrice)}</p>
+              {balanceWarning(result.balance) && <p className="font-semibold">{balanceWarning(result.balance)}</p>}
               <p>
                 Plancher {m2(result.floorArea)} ({result.levels} niveau{result.levels > 1 ? 'x' : ''} de 3 m), habitable {m2(result.balance.habitableArea)}
               </p>

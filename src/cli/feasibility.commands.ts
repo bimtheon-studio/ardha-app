@@ -2,7 +2,7 @@
 import { Command } from 'nest-commander';
 
 import { FeasibilityInputsSchema } from '../contracts/index.ts';
-import { FEASIBILITY_DEFAULTS, feasibilityOf, type FeasibilityInputs } from '../domain/index.ts';
+import { balanceWarning, FEASIBILITY_DEFAULTS, feasibilityOf, type FeasibilityInputs } from '../domain/index.ts';
 import { FeasibilityService } from '../studies/feasibility.service.ts';
 import type { Actor } from '../studies/studies.service.ts';
 import { JsonCommand, type JsonOption, print } from './geo.commands.ts';
@@ -23,6 +23,7 @@ async function report(service: FeasibilityService, id: string, json: boolean | u
       `  Surface habitable ${m2(balance.habitableArea)}, ventes HT ${euros(balance.revenue)}`,
       `  Coûts ${euros(balance.costs.total)}, marge ${euros(balance.margin)}${balance.marginRate === null ? '' : ` (${Math.round(balance.marginRate * 100)} %)`}`,
       `  Prix de terrain maximal pour la marge visée : ${euros(balance.maxLandPrice)}`,
+      ...[balanceWarning(balance)].flatMap((w) => (w ? [`  ${w}`] : [])),
     ].join('\n'),
   );
 }

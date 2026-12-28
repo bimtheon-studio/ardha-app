@@ -20,3 +20,4 @@ export * from './envelope.ts';
 export * from './feasibility.ts';
 export * from './balance.ts';
 export * from './envelope-view.ts';
+export * from './constructibility.ts';

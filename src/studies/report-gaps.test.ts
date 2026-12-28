@@ -38,6 +38,14 @@ describe('manques du rapport', () => {
     expect(reportGaps(input())).toEqual([]);
   });
 
+  it('signale ce que la faisabilité ne voit pas : zone agricole et règlement national', () => {
+    const zoning = { ...zoningResult, communes: [{ code: '37021', name: 'Beaumont', rnu: ok(true) }], zones: [{ label: 'A', family: 'A', rules: { items: [{ theme: 'height' }] } }] };
+    const found = texts(input({ zoning: { result: zoning } }));
+    expect(found).toHaveLength(2);
+    expect(found[0]).toContain('manual Zone A agricole');
+    expect(found[1]).toContain('règlement national d’urbanisme');
+  });
+
   it('analyse jamais faite, en cours, en échec ou périmée', () => {
     expect(texts(input({ zoning: { status: 'none' }, risks: { status: 'running' }, market: { status: 'failed' } }))).toEqual([
       'todo Urbanisme : analyse pas encore faite.',

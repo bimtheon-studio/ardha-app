@@ -83,7 +83,7 @@ it('dvf:load, dvf:status, dvf:sales, market:analyze --inline, market:show, marke
   expect(analyzed).toContain('  ✓ Ventes DVF (DGFiP, Etalab) : 2024 à 2025, déjà en base');
   expect(analyzed).toMatch(/\nAnalyse de marché : prête, rayon 500 m, calculée le /);
   expect(analyzed).toContain('  DVF : 276 vente(s) comparable(s) sur 331, du 2024-01-12 au 2025-12-31 ; millésimes 94 2024, 2025');
-  expect(analyzed).toContain('  Neuf (ECLN) : 2026-T2 collectif 5 739 €/m²');
+  expect(analyzed).toContain('  Neuf (ECLN, chiffres du département entier) : 2026-T2 collectif 5 739 €/m²');
   expect(analyzed).toContain('  Sitadel : 2025 95 autorisé(s)/0 commencé(s)');
   expect(analyzed).toContain('Indice du coût de la construction (ICC) 2 103 (2026-Q2, +0,8 % sur un an)');
   expect(await plain('market:analyze', s.id, '--radius', '1000')).toMatch(/^Analyse de marché : en file, rayon 1000 m/);

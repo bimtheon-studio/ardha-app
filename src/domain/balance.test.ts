@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type BalanceInputs, balanceOf } from './balance.ts';
+import { type BalanceInputs, balanceOf, balanceWarning } from './balance.ts';
 
 const inputs: BalanceInputs = {
   floorArea: 1000,
@@ -37,5 +37,12 @@ describe('balanceOf', () => {
     const b = balanceOf({ ...inputs, salePriceInclVat: 0 });
     expect(b.marginRate).toBeNull();
     expect(b.maxLandPrice).toBeLessThan(0);
+  });
+});
+
+describe('avertissement du bilan', () => {
+  it('seulement quand aucun prix de terrain n’atteint la marge visée', () => {
+    expect(balanceWarning({ maxLandPrice: 0 })).toBeNull();
+    expect(balanceWarning({ maxLandPrice: -1 })).toContain('terrain gratuit');
   });
 });

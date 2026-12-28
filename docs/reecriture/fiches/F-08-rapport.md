@@ -22,6 +22,9 @@ Route `/studies/:id/report`, ouverte depuis l'étape « Rapport » de l'étude.
 | 4 | Ouvrir le rapport ne lance aucun calcul | non scanné | provisoire | Le bouton le fait, à la demande |
 | 5 | Bilan financier montré par défaut, masquable | non scanné | provisoire | Le choix n'est pas enregistré |
 | 6 | Les règles lues par IA sont marquées « à vérifier », avec citation et page | non scanné | garder | |
+| 7 | Zone agricole ou naturelle, commune au RNU : avertissement, le calcul reste affiché | non scanné | provisoire | Essai du 28/12/2026 sur trois communes |
+| 8 | Prix de terrain négatif : une phrase dit que la marge visée n'est atteinte à aucun prix | non scanné | provisoire | |
+| 9 | Moins de 3 ventes : pas de fourchette | non scanné | provisoire | |
 
 ## Données
 
@@ -48,7 +51,7 @@ Route `/studies/:id/report`, ouverte depuis l'étape « Rapport » de l'étude.
 
 ## Recette
 
-Sur données fictives et réponses enregistrées. Pas encore sur les communes de référence.
+Sur données fictives et réponses enregistrées. Le 28/12/2026, essai sur trois parcelles d'Indre-et-Loire (Tours, Assay, Beaumont-Village) avec des hypothèses fictives ; pas encore sur les communes de référence.
 
 ## Écarts assumés
 
