@@ -19,6 +19,8 @@ import {
   unionBbox,
   volumeView,
   ZONE_FAMILY_LABELS,
+  balanceWarning,
+  MIN_PERIOD_SALES,
 } from '../domain/index.ts';
 
 export interface ReportPdfOptions {
@@ -299,7 +301,7 @@ function market(sheet: Sheet, report: StudyReport): void {
       .filter((i) => i.category !== 'land' || i.segment === 'existing')
       .map((i) => [
         `${CATEGORY[i.category]}${i.category === 'land' ? '' : `, ${SEGMENT[i.segment]}`}`,
-        ...(i.current ? [perM2(i.current.median), `${perM2(i.current.p25)} à ${perM2(i.current.p75)}`, `${i.current.count}${i.lowSample ? ' (peu)' : ''}`] : ['aucune vente', '—', '0']),
+        ...(i.current ? [perM2(i.current.median), i.current.count < MIN_PERIOD_SALES ? '—' : `${perM2(i.current.p25)} à ${perM2(i.current.p75)}`, `${i.current.count}${i.lowSample ? ' (peu)' : ''}`] : ['aucune vente', '—', '0']),
       ]),
     { head: ['Bien', 'Médiane', 'Fourchette', 'Ventes'], right: [1, 2, 3] },
   );
@@ -327,6 +329,8 @@ function feasibility(sheet: Sheet, report: StudyReport, showBalance: boolean): v
   if (!showBalance) return;
   sheet.need(170);
   sheet.paragraph(`Prix de terrain maximal : ${euros(balance.maxLandPrice)}`, { size: 13, bold: true, gap: 6 });
+  const warning = balanceWarning(balance);
+  if (warning) sheet.paragraph(warning, { bold: true });
   sheet.rows([
     ['Prix de vente retenu', `${perM2(inputs.salePriceInclVat)} habitable, TTC`],
     ['Construction', `${perM2(inputs.buildCostPerM2)} de plancher, HT`],

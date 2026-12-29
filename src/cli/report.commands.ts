@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { Command, CommandRunner, Option } from 'nest-commander';
 
 import type { StudyReport } from '../contracts/index.ts';
-import { feasibilityOf } from '../domain/index.ts';
+import { balanceWarning, feasibilityOf } from '../domain/index.ts';
 import { reportPdf } from '../exports/report-pdf.ts';
 import { ReportService } from '../studies/report.service.ts';
 import type { Actor } from '../studies/studies.service.ts';
@@ -27,6 +27,8 @@ export function describeReport(r: StudyReport): string {
       r.feasibility.inputs,
     );
     lines.push('', `Faisabilité : ${Math.round(floorArea).toLocaleString('fr-FR')} m² de plancher, prix de terrain maximal ${euros(balance.maxLandPrice)}`);
+    const warning = balanceWarning(balance);
+    if (warning) lines.push(warning);
   }
   return lines.join('\n');
 }

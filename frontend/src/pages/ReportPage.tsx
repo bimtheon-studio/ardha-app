@@ -2,7 +2,7 @@
 // sources. La page en est l'aperçu ; le PDF est fabriqué par le serveur. Une donnée absente est écrite
 // comme telle, jamais remplacée.
 import type { ReportGap, ReportSection, StudyReport } from '@contracts';
-import { FEASIBILITY_DEFAULTS, feasibilityOf, floodClassLabel, formatArea, RULE_THEME_LABELS, ZONE_FAMILY_LABELS } from '@domain';
+import { balanceWarning, FEASIBILITY_DEFAULTS, feasibilityOf, floodClassLabel, formatArea, MIN_PERIOD_SALES, RULE_THEME_LABELS, ZONE_FAMILY_LABELS } from '@domain';
 import { ArrowLeft, Download, LoaderCircle } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -228,7 +228,7 @@ function Market({ report }: { report: StudyReport }) {
                       <>
                         <td className="py-1 text-right font-medium">{perM2(i.current.median)}</td>
                         <td className="py-1 text-right">
-                          {perM2(i.current.p25)} à {perM2(i.current.p75)}
+                          {i.current.count < MIN_PERIOD_SALES ? '—' : `${perM2(i.current.p25)} à ${perM2(i.current.p75)}`}
                         </td>
                         <td className="py-1 text-right">
                           {i.current.count}
@@ -283,6 +283,7 @@ function Feasibility({ report, money }: { report: StudyReport; money: boolean })
       {money && (
         <div className="space-y-2">
           <p className="text-lg font-semibold">Prix de terrain maximal : {euros(balance.maxLandPrice)}</p>
+          {balanceWarning(balance) && <p className="text-sm font-semibold">{balanceWarning(balance)}</p>}
           <Rows
             rows={[
               ['Prix de vente retenu', `${perM2(inputs.salePriceInclVat)} habitable, TTC`],
