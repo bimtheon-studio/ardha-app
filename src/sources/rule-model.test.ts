@@ -13,9 +13,15 @@ describe('modèle des règles', () => {
   });
 
   it('lit les règles et écarte celles qui sont mal formées', async () => {
-    const fetch = answer(JSON.stringify({ rules: [{ theme: 'inconnu', value: '12', unit: 'm', quote: 'Hauteur : 12 m' }, { theme: 'height' }] }));
+    const fetch = answer(JSON.stringify({ rules: [{ theme: 'inconnu', value: 'douze', unit: 'm', quote: 'Hauteur : 12 m' }, { theme: 'height' }] }));
     expect(await model(fetch).propose('UA', 'texte')).toEqual([{ theme: 'other', value: null, unit: 'm', quote: 'Hauteur : 12 m' }]);
     expect(fetch).toHaveBeenCalledWith('http://llm.test/v1/chat/completions', expect.objectContaining({ method: 'POST' }));
+  });
+
+  it('lit un nombre rendu en texte', async () => {
+    const rules = ['3', '2,4', '1 200'].map((value) => ({ theme: 'height', value, unit: 'm', quote: `Hauteur : ${value} m` }));
+    const read = await model(answer(JSON.stringify({ rules }))).propose('UA', 'texte');
+    expect(read.map((r) => r.value)).toEqual([3, 2.4, 1200]);
   });
 
   it('dit la panne ou la réponse illisible', async () => {

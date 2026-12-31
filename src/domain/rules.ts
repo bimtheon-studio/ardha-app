@@ -48,6 +48,53 @@ export const normalizeText = (s: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
+// Unités admises par thème. Un nombre sans unité reconnue n'est pas une règle chiffrée (« 5 abris »,
+// « 2 annexes ») : la citation reste, la valeur est retirée.
+const UNITS: Record<RuleTheme, readonly string[]> = {
+  height: ['m', 'niveau'],
+  footprint: ['m²', '%'],
+  setback_road: ['m'],
+  setback_boundary: ['m'],
+  parking: ['place'],
+  green_space: ['%', 'm²'],
+  land_use: ['m', 'm²', '%', 'niveau', 'place'],
+  other: ['m', 'm²', '%', 'niveau', 'place'],
+};
+const unitOf = (unit: string | null): string =>
+  (unit ?? '').trim().toLowerCase().replace(/^metres?$|^mètres?$/, 'm').replace(/^m2$/, 'm²').replace(/^niveaux$/, 'niveau').replace(/^places$/, 'place');
+
+/** Corrige ce que le modèle range mal : la hauteur d'une clôture n'est pas celle d'un bâtiment, une distance entre bâtiments n'est pas un recul. */
+function classify(rule: ProposedRule): ProposedRule {
+  const quote = normalizeText(rule.quote);
+  let { theme } = rule;
+  if (theme === 'height' && /cloture|portail|plaques beton/.test(quote)) theme = 'other';
+  if (rule.value !== null && theme === 'setback_boundary' && !quote.includes('limite')) theme = 'other';
+  if (rule.value !== null && theme === 'setback_road' && !/voie|alignement|emprises? publiques?|route/.test(quote)) theme = 'other';
+  const unit = unitOf(rule.unit);
+  const measured = rule.value !== null && UNITS[theme].includes(unit);
+  return { theme, value: measured ? rule.value : null, unit: measured ? unit : null, quote: rule.quote };
+}
+
+// Ligne d'un tableau de secteurs : « Al 5 niveaux… », « Aa, Aep et Al 2 000 m² », « Aenr et Agi Non réglementée ».
+const SECTOR_ROW = /^\s*((?:[ANU][a-z]{1,3})(?:(?:,\s*(?:et\s+)?|\s+et\s+)[ANU][a-z]{1,3})*)\s+(?=\d+(?:[.,]\d+)?\s|Non\s)/;
+
+/** Secteurs auxquels la citation limite la règle, ou `null`. */
+export const ruleSector = (quote: string): string | null => SECTOR_ROW.exec(quote)?.[1] ?? null;
+
+/** Thème affiché, avec le secteur quand la règle ne vaut pas pour toute la zone. */
+export function ruleLabel(rule: Pick<ProposedRule, 'theme' | 'quote'>): string {
+  const sector = ruleSector(rule.quote);
+  return `${RULE_THEME_LABELS[rule.theme]}${sector ? ` (secteur ${sector} seulement)` : ''}`;
+}
+
+/** « 5 niveaux », « 2,4 m », ou une chaîne vide. */
+export function ruleValue(rule: Pick<ProposedRule, 'value' | 'unit'>): string {
+  if (rule.value === null) return '';
+  const plural: Record<string, string> = { niveau: 'niveaux', place: 'places' };
+  const unit = (rule.value >= 2 && plural[rule.unit ?? '']) || (rule.unit ?? '');
+  return `${rule.value.toLocaleString('fr-FR')} ${unit}`.trim();
+}
+
 // « 1 200 » est un seul nombre (milliers séparés par une espace) : « 200 » n'y figure pas.
 const numbers = (s: string) => (s.match(/(?:\d{1,3}(?: \d{3})+(?!\d)|\d+)(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replaceAll(' ', '').replace(',', '.')));
 
@@ -66,7 +113,7 @@ export function verifyRules(proposed: readonly ProposedRule[], pages: readonly P
     // La page où commence la citation.
     let end = 0;
     const page = normalized.find((p) => (end += p.text.length + 1) > at)!.page;
-    rules.push({ ...rule, page });
+    rules.push({ ...classify(rule), page });
   }
   return { rules, rejected };
 }

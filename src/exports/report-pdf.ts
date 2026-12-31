@@ -15,7 +15,8 @@ import {
   type Point,
   polygonsOf,
   projector,
-  RULE_THEME_LABELS,
+  ruleLabel,
+  ruleValue,
   unionBbox,
   volumeView,
   ZONE_FAMILY_LABELS,
@@ -251,8 +252,8 @@ function urbanism(sheet: Sheet, report: StudyReport): void {
     if (z.longLabel) sheet.paragraph(z.longLabel, { color: MUTED });
     for (const rule of z.rules?.items ?? []) {
       sheet.need(36);
-      const value = rule.value === null ? '' : ` : ${rule.value.toLocaleString('fr-FR')} ${rule.unit ?? ''}`;
-      sheet.paragraph(`${RULE_THEME_LABELS[rule.theme]}${value} (page ${rule.page}, lue par IA, à vérifier)`, { gap: 1 });
+      const value = ruleValue(rule);
+      sheet.paragraph(`${ruleLabel(rule)}${value && ` : ${value}`} (page ${rule.page}, lue par IA, à vérifier)`, { gap: 1 });
       sheet.paragraph(`« ${rule.quote} »`, { color: MUTED, indent: 10 });
     }
     const url = z.regulationUrl ?? z.documentPageUrl;

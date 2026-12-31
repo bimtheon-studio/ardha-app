@@ -2,7 +2,7 @@
 // les servitudes et les documents publiés sur le Géoportail de l'urbanisme. L'analyse se lance d'elle-même
 // à la première ouverture. Une source muette est dite « indisponible » : elle ne vaut jamais « aucune règle ».
 import type { ZoningConstraint, ZoningResult, ZoningZone } from '@contracts';
-import { RULE_THEME_LABELS, ZONE_FAMILY_LABELS } from '@domain';
+import { ruleLabel, ruleValue, ZONE_FAMILY_LABELS } from '@domain';
 import { AlertTriangle, ArrowLeft, ExternalLink, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router';
@@ -36,8 +36,8 @@ function Rules({ rules }: { rules: NonNullable<ZoningZone['rules']> }) {
           {rules.items.map((r, i) => (
             <li key={i} className="space-y-0.5 px-2 py-1">
               <p>
-                <span className="font-medium">{RULE_THEME_LABELS[r.theme]}</span>
-                {r.value !== null && ` : ${r.value.toLocaleString('fr-FR')} ${r.unit ?? ''}`}
+                <span className="font-medium">{ruleLabel(r)}</span>
+                {r.value !== null && ` : ${ruleValue(r)}`}
               </p>
               <blockquote className="[overflow-wrap:anywhere] text-muted-foreground">« {r.quote} »</blockquote>
               <Out href={`${rules.url}#page=${r.page}`}>{`Page ${r.page}`}</Out>

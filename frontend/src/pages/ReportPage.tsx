@@ -2,7 +2,7 @@
 // sources. La page en est l'aperçu ; le PDF est fabriqué par le serveur. Une donnée absente est écrite
 // comme telle, jamais remplacée.
 import type { ReportGap, ReportSection, StudyReport } from '@contracts';
-import { balanceWarning, FEASIBILITY_DEFAULTS, feasibilityOf, floodClassLabel, formatArea, MIN_PERIOD_SALES, RULE_THEME_LABELS, ZONE_FAMILY_LABELS } from '@domain';
+import { balanceWarning, FEASIBILITY_DEFAULTS, feasibilityOf, floodClassLabel, formatArea, MIN_PERIOD_SALES, ruleLabel, ruleValue, ZONE_FAMILY_LABELS } from '@domain';
 import { ArrowLeft, Download, LoaderCircle } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -123,8 +123,8 @@ function Urbanism({ report }: { report: StudyReport }) {
             <ul className="space-y-1">
               {z.rules.items.map((rule, i) => (
                 <li key={i} className="break-inside-avoid">
-                  <span className="font-medium">{RULE_THEME_LABELS[rule.theme]}</span>
-                  {rule.value !== null && ` : ${rule.value.toLocaleString('fr-FR')} ${rule.unit ?? ''}`} (page {rule.page}, lue par IA, à vérifier)
+                  <span className="font-medium">{ruleLabel(rule)}</span>
+                  {rule.value !== null && ` : ${ruleValue(rule)}`} (page {rule.page}, lue par IA, à vérifier)
                   <blockquote className="text-muted-foreground [overflow-wrap:anywhere]">« {rule.quote} »</blockquote>
                 </li>
               ))}

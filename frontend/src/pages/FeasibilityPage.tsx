@@ -1,7 +1,7 @@
 // Faisabilité d'une étude (F-07) : les règles et les prix saisis donnent le volume constructible, le
 // bilan et le prix de terrain maximal. Aucune règle d'urbanisme ni aucun prix n'est supposé.
 import { FeasibilityInputsSchema, type StudyFeasibility } from '@contracts';
-import { balanceWarning, constructibilityWarnings, FEASIBILITY_DEFAULTS, type FeasibilityInputs, feasibilityOf, RULE_THEME_LABELS, type Surface } from '@domain';
+import { balanceWarning, constructibilityWarnings, FEASIBILITY_DEFAULTS, type FeasibilityInputs, feasibilityOf, ruleLabel, ruleValue, type Surface } from '@domain';
 import { ArrowLeft } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -107,8 +107,8 @@ function Form({ id, saved, parcels }: { id: string; saved: StudyFeasibility; par
             <p className="font-medium">Règles lues par IA dans le PLU, à vérifier avant de les saisir</p>
             {rules.map((r, i) => (
               <p key={i}>
-                Zone {r.zone}, {RULE_THEME_LABELS[r.theme].toLowerCase()}
-                {r.value !== null && ` : ${r.value.toLocaleString('fr-FR')} ${r.unit ?? ''}`}{' '}
+                Zone {r.zone}, {ruleLabel(r).toLowerCase()}
+                {r.value !== null && ` : ${ruleValue(r)}`}{' '}
                 <a href={`${r.url}#page=${r.page}`} target="_blank" rel="noreferrer" className="text-primary underline">
                   page {r.page}
                 </a>

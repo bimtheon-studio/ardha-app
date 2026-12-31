@@ -3,7 +3,7 @@
 import { Command, Option } from 'nest-commander';
 
 import type { AnalysisStep, StudyZoning, ZoningConstraint } from '../contracts/index.ts';
-import { RULE_THEME_LABELS, ZONE_FAMILY_LABELS } from '../domain/index.ts';
+import { ruleLabel, ruleValue, ZONE_FAMILY_LABELS } from '../domain/index.ts';
 import { ZoningAnalyses } from '../ingestion/zoning-analyses.ts';
 import type { Actor } from '../studies/studies.service.ts';
 import { ZoningService } from '../studies/zoning.service.ts';
@@ -31,7 +31,7 @@ export function describeZoning(z: StudyZoning): string {
   for (const zone of r.zones) {
     lines.push(`  Zone ${zone.label}${zone.family ? ` (${ZONE_FAMILY_LABELS[zone.family].toLowerCase()})` : ''} : ${Math.round(zone.areaM2).toLocaleString('fr-FR')} m²${zone.approvedAt ? `, document du ${zone.approvedAt}` : ''}`);
     if (zone.regulationChapter) lines.push(`    chapitre de la zone : page ${zone.regulationChapter.page} de ${zone.regulationChapter.url}`);
-    for (const rule of zone.rules?.items ?? []) lines.push(`    ${RULE_THEME_LABELS[rule.theme]}${rule.value === null ? '' : ` : ${rule.value} ${rule.unit ?? ''}`.trimEnd()} (p. ${rule.page}) « ${rule.quote} »`);
+    for (const rule of zone.rules?.items ?? []) lines.push(`    ${ruleLabel(rule)}${rule.value === null ? '' : ` : ${ruleValue(rule)}`} (p. ${rule.page}) « ${rule.quote} »`);
     if (zone.regulationUrl) lines.push(`    règlement : ${zone.regulationUrl}`);
     else if (zone.documentPageUrl) lines.push(`    règlement : ${zone.regulationFile ? `${zone.regulationFile}, ` : ''}sur ${zone.documentPageUrl}`);
   }
